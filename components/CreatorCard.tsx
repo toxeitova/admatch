@@ -170,6 +170,26 @@ export function CreatorCard({
         </p>
       )}
 
+      {/* Доверие: 24 часа, скриншот статистики, отзывы после сделок */}
+      {match.trust && (match.trust.replies24h || match.trust.proof || match.trust.rating) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          {match.trust.replies24h && <span className="rounded-full bg-[#DDF3E8] px-3 py-1 font-semibold text-[#1E6B47]">Отвечает за 24 часа</span>}
+          {match.trust.rating && (
+            <span className="rounded-full bg-[#FFF4D6] px-3 py-1 font-semibold text-[#7A5200]">
+              ★ {match.trust.rating.avg.toFixed(1)} · {match.trust.rating.count} {match.trust.rating.count === 1 ? "отзыв" : match.trust.rating.count < 5 ? "отзыва" : "отзывов"}
+            </span>
+          )}
+          {match.trust.proof && (
+            <a href={`/api/proof/${cr.id}`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line px-3 py-1 font-semibold underline-offset-2 hover:underline">
+              Скриншот статистики
+            </a>
+          )}
+        </div>
+      )}
+      {match.trust?.rating?.last && (
+        <p className="mt-2 text-sm italic text-ink-muted">«{match.trust.rating.last}» <span className="not-italic text-ink-faint">со слов бизнеса после сделки</span></p>
+      )}
+
       {/* Почему подходит */}
       {whyFits && (
         <div className="mt-5 rounded-xl border border-line px-4 py-3">

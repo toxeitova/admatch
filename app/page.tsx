@@ -4,11 +4,17 @@ import { Header } from "@/components/Header";
 import { RecentResults } from "@/components/RecentResults";
 import { IconArrowRight, IconBadgeCheck, IconHandshake, IconPin, IconTag } from "@/components/Icons";
 import { copy } from "@/lib/copy.ru";
+import { realCreatorCount } from "@/lib/creatorData";
+
+export const revalidate = 300;
+/** Счётчик показываем, когда реальных блогеров уже достаточно. */
+const COUNTER_MIN = 15;
 
 const WHY_ICONS = [IconBadgeCheck, IconPin, IconTag, IconHandshake];
 const t = copy.home;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const realCount = await realCreatorCount().catch(() => 0);
   return (
     <>
       <Header />
@@ -26,6 +32,9 @@ export default function HomePage() {
                 <IconArrowRight />
               </Link>
               <p className="text-sm text-ink-faint">{t.ctaNote}</p>
+              {realCount >= COUNTER_MIN && (
+                <p className="text-sm font-semibold text-[#1E6B47]">В базе {realCount} проверенных блогеров Алматы</p>
+              )}
               <Link href="/creator/join" className="btn-secondary mt-2 w-full xs:w-auto">
                 Я блогер — разместить профиль
               </Link>

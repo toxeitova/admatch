@@ -1,4 +1,5 @@
 import "server-only";
+import { trustFor, type CreatorTrust } from "./adminData";
 // Доступ к данным для API-роутов и серверных страниц. Все запросы — через service_role.
 import { db } from "./supabase.server";
 import { showTestData } from "./env";
@@ -130,7 +131,11 @@ export async function getResults(id: string): Promise<ResultsPayload | null> {
   const { liked_creators, ...request } = reqRes.data as unknown as PublicRequest & { liked_creators: string | null };
   const matchReq = toMatchRequest({ ...request, liked_creators });
   const rows = ((matchesRes.data ?? []) as unknown as MatchRow[]).filter((m) => m.creators);
-  const avail = await getAvailabilityFor(rows.map((m) => String(m.creators!.id))).catch(() => new Map<string, string[]>());
+  const ids = rows.map((m) => String(m.creators!.id));
+  const [avail, trust] = await Promise.all([
+    getAvailabilityFor(ids).catch(() => new Map<string, string[]>()),
+    trustFor(ids).catch(() => new Map<string, CreatorTrust>()),
+  ]);
   const matches: PublicMatch[] = rows
     .filter((m) => m.creators)
     .map((m) => {
@@ -139,6 +144,7 @@ export async function getResults(id: string): Promise<ResultsPayload | null> {
       return {
         parts: { niche: Math.round(b.niche), budget: b.budget, audience: b.age + b.gender, almaty: b.almaty, er: b.er },
         availability: formatAvailability(avail.get(creator.id) ?? []),
+        trust: trust.get(creator.id),
         rank: m.rank,
         score: m.score,
         whyFits: buildWhyFits({ ...creator, consent: true, is_test: false }, matchReq),

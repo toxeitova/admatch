@@ -174,7 +174,12 @@ export function ContactModal({
               {cf.admatch.title}
             </h2>
             <p className="mt-3 leading-relaxed">{cf.admatch.text(target.handle, businessContact)}</p>
-            <p className="mt-2 text-ink-muted">{cf.admatch.commission}</p>
+            <ol className="mx-auto mt-4 max-w-sm space-y-2 text-left text-sm">
+              <li><b>Сейчас:</b> пишем @{target.handle} и проверяем, свободен ли он.</li>
+              <li><b>До {replyBy()}:</b> ответим вам{businessContact ? ` в ${businessContact}` : ""}.</li>
+              <li><b>Если @{target.handle} занят:</b> предложим похожего блогера.</li>
+            </ol>
+            <p className="mt-3 text-ink-muted">{cf.admatch.commission}</p>
             <button type="button" onClick={onClose} className="btn-secondary mt-6 w-full xs:w-auto">
               {cf.back}
             </button>
@@ -247,4 +252,9 @@ function DirectContact({
       </button>
     </div>
   );
+}
+
+/** Время ответа: через 24 часа, по Алматы. */
+function replyBy(): string {
+  return new Date(Date.now() + 24 * 3600 * 1000).toLocaleString("ru-RU", { timeZone: "Asia/Almaty", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 }

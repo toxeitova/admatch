@@ -195,12 +195,14 @@ function ContactRow({ c }: { c: AdminBusinessRequest["contacts"][number] }) {
   const router = useRouter();
   const [status, setStatus] = useState<ContactStatus>(c.status);
   const [amount, setAmount] = useState(c.deal_amount?.toString() ?? "");
+  const [rating, setRating] = useState(c.rating?.toString() ?? "");
+  const [review, setReview] = useState(c.review ?? "");
   const [msg, setMsg] = useState("");
   async function save(next: ContactStatus, sum = amount) {
     setStatus(next);
     setMsg("Сохраняем…");
     const deal = next === "deal" && sum.trim() ? Number(sum.replace(/\D/g, "")) : null;
-    const r = await postJson("/api/admin/request-status", { id: c.id, status: next, dealAmount: deal });
+    const r = await postJson("/api/admin/request-status", { id: c.id, status: next, dealAmount: deal, rating: next === "deal" && rating ? Number(rating) : null, review: next === "deal" ? review : "" });
     setMsg(r.ok ? "Сохранено" : String(r.data.error ?? "Ошибка"));
     if (r.ok) router.refresh();
   }
@@ -212,9 +214,14 @@ function ContactRow({ c }: { c: AdminBusinessRequest["contacts"][number] }) {
         {(Object.keys(CONTACT_LABEL) as ContactStatus[]).map((k) => <option key={k} value={k}>{CONTACT_LABEL[k]}</option>)}
       </select>
       {status === "deal" && (
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex flex-wrap items-center gap-2">
           <input className="input w-32 py-1" inputMode="numeric" placeholder="Сумма, ₸" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <button className="btn-secondary btn-sm" onClick={() => save("deal")}>Сохранить сумму</button>
+          <select className="input w-auto py-1" value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Оценка бизнеса">
+            <option value="">Оценка бизнеса</option>
+            {[5, 4, 3, 2, 1].map((x) => <option key={x} value={x}>{"★".repeat(x)}</option>)}
+          </select>
+          <input className="input w-64 py-1" maxLength={300} placeholder="Отзыв бизнеса (его словами)" value={review} onChange={(e) => setReview(e.target.value)} />
+          <button className="btn-secondary btn-sm" onClick={() => save("deal")}>Сохранить</button>
         </span>
       )}
       {msg && <span className="text-xs text-ink-muted">{msg}</span>}

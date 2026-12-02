@@ -32,12 +32,14 @@ export interface CreatorProfile {
   price_post_carousel: number | null;
   price_story_one: number | null;
   price_story_series: number | null;
+  replies_24h: boolean | null;
+  show_proof: boolean | null;
 }
 
 const PROFILE_COLUMNS =
   "id,handle,display_name,instagram_url,tiktok_url,niches,contact,status,verified,followers,almaty_share_pct," +
   "avg_reels_views,stories_reach,er_pct,audience_age_from,audience_age_to,audience_gender,data_checked_at," +
-  `production_included,${PRICE_KEYS.join(",")}`;
+  `production_included,replies_24h,show_proof,${PRICE_KEYS.join(",")}`;
 
 export interface Submission {
   id: string;
@@ -121,7 +123,10 @@ export async function getProfile(creatorId: string): Promise<CreatorProfile | nu
   return p;
 }
 
-export async function updateProfile(creatorId: string, p: { display_name: string; niches: string[]; contact: string; tiktok_url: string }) {
+export async function updateProfile(
+  creatorId: string,
+  p: { display_name: string; niches: string[]; contact: string; tiktok_url: string; replies_24h: boolean; show_proof: boolean },
+) {
   const { error } = await db()
     .from("creators")
     .update({ ...p, tiktok_url: p.tiktok_url || null, updated_at: new Date().toISOString() })
@@ -352,4 +357,63 @@ export async function getPasswordHash(creatorId: string): Promise<string | null>
 export async function setPasswordHash(creatorId: string, passwordHash: string) {
   const { error } = await db().from("creator_accounts").update({ password_hash: passwordHash }).eq("creator_id", creatorId);
   if (error) throw error;
+}
+
+// ─── Заявки на блогера (без контакта бизнеса) ─────────────────────────
+export interface CreatorRequestItem {
+  id: string;
+  created_at: string;
+  status: string;
+  product: string;
+  niches: string[];
+  budget_min: number | null;
+  budget_max: number | null;
+}
+
+export async function creatorRequests(creatorId: string): Promise<CreatorRequestItem[]> {
+  const { data, error } = await db()
+    .from("contact_requests")
+    .select("id,created_at,status,requests(product,niches,budget_min,budget_max)")
+    .eq("creator_id", creatorId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  type Row = { id: string; created_at: string; status: string; requests: { product: string; niches: string[] | null; budget_min: number | null; budget_max: number | null } | null };
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => r.requests)
+    .map((r) => ({ id: r.id, created_at: r.created_at, status: r.status, product: r.requests!.product, niches: r.requests!.niches ?? [], budget_min: r.requests!.budget_min, budget_max: r.requests!.budget_max }));
+}
+
+/** Скриншот статистики для бизнеса: только если блогер разрешил и он проверен. */
+export async function proofScreenshot(creatorId: string): Promise<{ mime: string; data: string } | null> {
+  const c = await db().from("creators").select("show_proof,status,verified,active").eq("id", creatorId).maybeSingle();
+  if (c.error) throw c.error;
+  const cr = c.data as { show_proof: boolean; status: string; verified: boolean; active: boolean } | null;
+  if (!cr || !cr.show_proof || cr.status !== "approved" || !cr.verified || !cr.active) return null;
+  const sub = await db()
+    .from("creator_stats_submissions")
+    .select("id")
+    .eq("creator_id", creatorId)
+    .eq("status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (sub.error) throw sub.error;
+  if (!sub.data) return null;
+  const shot = await db().from("creator_screenshots").select("mime,data").eq("submission_id", (sub.data as { id: string }).id).order("created_at").limit(1).maybeSingle();
+  if (shot.error) throw shot.error;
+  return (shot.data as { mime: string; data: string } | null) ?? null;
+}
+
+/** Сколько реальных проверенных блогеров в подборке (без тестовых). */
+export async function realCreatorCount(): Promise<number> {
+  const { count, error } = await db()
+    .from("creators")
+    .select("id", { count: "exact", head: true })
+    .eq("active", true)
+    .eq("consent", true)
+    .eq("verified", true)
+    .eq("is_test", false);
+  if (error) return 0;
+  return count ?? 0;
 }

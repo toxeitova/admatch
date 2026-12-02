@@ -85,4 +85,6 @@ export interface PublicMatch {
   parts?: { niche: number; budget: number; audience: number; almaty: number; er: number };
   /** Свободные даты блогера, уже по-русски: «6–10, 15–20 ноября». */
   availability?: string[];
+  /** Отметки доверия: отвечает за 24 часа, скриншот статистики, отзывы после сделок. */
+  trust?: { replies24h: boolean; proof: boolean; rating: { avg: number; count: number; last: string | null } | null };
 }

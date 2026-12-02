@@ -26,6 +26,8 @@ export interface CabinetData {
     audience_gender: string | null;
     data_checked_at: string | null;
     production_included: boolean | null;
+    replies_24h?: boolean | null;
+    show_proof?: boolean | null;
   } & Record<PriceKey, number | null>;
   submission: {
     status: string;
@@ -38,6 +40,7 @@ export interface CabinetData {
   statsAgeDays: number | null;
   today: string;
   welcome: boolean;
+  requests?: { id: string; created_at: string; status: string; product: string; niches: string[]; budget_min: number | null; budget_max: number | null }[];
 }
 
 const fmtNum = (n: number | null) => (n == null ? "" : formatThousands(n));
@@ -76,6 +79,7 @@ export function Cabinet({ data }: { data: CabinetData }) {
         {!p.verified && <p className="mt-3 text-sm text-ink-faint">Цифры начнут расти после проверки аналитики.</p>}
       </section>
 
+      <MyRequests items={data.requests ?? []} />
       <StatsForm data={data} />
       <PricesForm data={data} />
       <AvailabilityForm initial={data.availability} today={data.today} />
@@ -384,7 +388,7 @@ function AvailabilityForm({ initial, today }: { initial: string[]; today: string
 // ─── Профиль ──────────────────────────────────────────────────────────
 function ProfileForm({ data }: { data: CabinetData }) {
   const p = data.profile;
-  const [f, setF] = useState({ display_name: p.display_name ?? "", niches: p.niches, contact: p.contact ?? "", tiktok_url: p.tiktok_url ?? "" });
+  const [f, setF] = useState({ display_name: p.display_name ?? "", niches: p.niches, contact: p.contact ?? "", tiktok_url: p.tiktok_url ?? "", replies_24h: !!p.replies_24h, show_proof: !!p.show_proof });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -404,6 +408,14 @@ function ProfileForm({ data }: { data: CabinetData }) {
         <NichePicker value={f.niches} onChange={(niches) => setF({ ...f, niches })} />
         <Field label="Телефон или Telegram для связи" hint="Не показываем бизнесам"><input className="input" value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} /></Field>
         <Field label="TikTok"><input className="input" value={f.tiktok_url} onChange={(e) => setF({ ...f, tiktok_url: e.target.value })} /></Field>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={f.replies_24h} onChange={(e) => setF({ ...f, replies_24h: e.target.checked })} />
+          <span><b>Беру рекламу и отвечаю на заявки AdMatch за 24 часа.</b> На карточке появится отметка «Отвечает за 24 часа».</span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={f.show_proof} onChange={(e) => setF({ ...f, show_proof: e.target.checked })} />
+          <span><b>Показывать бизнесам скриншот моей статистики</b> (из последней проверенной отправки). Можно выключить в любой момент.</span>
+        </label>
         {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy} className="btn-secondary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить профиль"}</button>
       </form>
@@ -437,6 +449,38 @@ function PasswordForm() {
         {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold sm:col-span-2 ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy || !current || next.length < 8} className="btn-secondary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сменить пароль"}</button>
       </form>
+    </section>
+  );
+}
+
+// ─── Заявки на блогера ───────────────────────────────────────────────
+const REQ_STATUS: Record<string, string> = {
+  new: "Новая", checking: "Команда уточняет", available: "Вы свободны", unavailable: "Вы заняты",
+  intro_sent: "Познакомили с бизнесом", deal: "Сделка", no_deal: "Без сделки",
+};
+function MyRequests({ items }: { items: NonNullable<CabinetData["requests"]> }) {
+  return (
+    <section className="card p-5 sm:p-6" id="requests">
+      <h2 className="text-xl font-extrabold">Заявки на вас · {items.length}</h2>
+      <p className="mt-1 text-sm text-ink-muted">Бизнесы, которые хотят с вами работать. Контакты передаёт команда AdMatch.</p>
+      {items.length === 0 ? (
+        <p className="mt-3 text-sm text-ink-faint">Пока заявок нет. Свежая статистика и цены помогают попасть в подборки.</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {items.map((r) => (
+            <li key={r.id} className="rounded-xl border border-line px-4 py-3 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <b>{r.product}</b>
+                <span className="text-ink-faint">{new Date(r.created_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" })}</span>
+              </div>
+              <p className="mt-1 text-ink-muted">
+                {r.niches.join(", ")}
+                {r.budget_max ? ` · бюджет до ${r.budget_max.toLocaleString("ru-RU")} ₸` : ""} · <span className="font-semibold text-ink">{REQ_STATUS[r.status] ?? r.status}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

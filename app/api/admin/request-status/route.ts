@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   const parsed = contactStatusSchema.safeParse(body);
   if (!parsed.success) return json({ error: "validation" }, 400);
   try {
-    const ok = await setContactStatus(parsed.data.id, parsed.data.status, parsed.data.dealAmount);
+    const ok = await setContactStatus(parsed.data.id, parsed.data.status, parsed.data.dealAmount, parsed.data.rating, parsed.data.review);
     if (!ok) return json({ error: "Заявка не найдена" }, 404);
     return json({ ok: true });
   } catch (e) {

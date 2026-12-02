@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { getCreatorId } from "@/lib/creatorSession";
 import { todayIsoAlmaty } from "@/lib/availability";
-import { creatorActivity, getAvailability, getProfile, latestSubmission, statsAgeDays } from "@/lib/creatorData";
+import { creatorActivity, creatorRequests, getAvailability, getProfile, latestSubmission, statsAgeDays } from "@/lib/creatorData";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Кабинет блогера — AdMatch", robots: { index: false, follow: false } };
@@ -15,10 +15,11 @@ export default async function CreatorPage({ searchParams }: { searchParams: Prom
   if (!creatorId) redirect("/creator/login");
   const profile = await getProfile(creatorId);
   if (!profile) redirect("/creator/login");
-  const [submission, availability, activity] = await Promise.all([
+  const [submission, availability, activity, requests] = await Promise.all([
     latestSubmission(creatorId),
     getAvailability(creatorId),
     creatorActivity(creatorId),
+    creatorRequests(creatorId).catch(() => []),
   ]);
   const data: CabinetData = {
     profile,
@@ -42,6 +43,7 @@ export default async function CreatorPage({ searchParams }: { searchParams: Prom
     statsAgeDays: statsAgeDays(profile.data_checked_at),
     today: todayIsoAlmaty(),
     welcome: (await searchParams).welcome === "1",
+    requests,
   };
   return (
     <>

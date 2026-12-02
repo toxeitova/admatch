@@ -42,6 +42,8 @@ export const profileSchema = z.object({
   niches: z.array(z.enum(NICHES)).min(1).max(3),
   contact: z.string().trim().min(1).max(100).refine(isValidContact),
   tiktok_url: tiktok,
+  replies_24h: z.boolean().optional().default(false),
+  show_proof: z.boolean().optional().default(false),
 });
 
 export const PRICE_KEYS = [
@@ -139,4 +141,6 @@ export const contactStatusSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(["new", "checking", "available", "unavailable", "intro_sent", "deal", "no_deal"]),
   dealAmount: z.number().int().min(0).max(100_000_000).nullable().optional().default(null),
+  rating: z.number().int().min(1).max(5).nullable().optional().default(null),
+  review: z.string().trim().max(300).optional().default(""),
 });

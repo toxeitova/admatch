@@ -19,3 +19,18 @@ describe("admin request status", () => {
     expect(contactStatusSchema.safeParse({ id, status: "deal", dealAmount: -5 }).success).toBe(false);
   });
 });
+
+import { profileSchema } from "@/lib/creatorValidation";
+
+describe("trust fields", () => {
+  it("rating must be 1 to 5, review up to 300 chars", () => {
+    expect(contactStatusSchema.safeParse({ id, status: "deal", rating: 5, review: "Всё отлично" }).success).toBe(true);
+    expect(contactStatusSchema.safeParse({ id, status: "deal", rating: 6 }).success).toBe(false);
+    expect(contactStatusSchema.safeParse({ id, status: "deal", rating: 4, review: "x".repeat(301) }).success).toBe(false);
+  });
+  it("profile checkboxes default to off", () => {
+    const r = profileSchema.parse({ display_name: "Аня", niches: ["Лайфстайл"], contact: "@anya", tiktok_url: "" });
+    expect(r.replies_24h).toBe(false);
+    expect(r.show_proof).toBe(false);
+  });
+});
