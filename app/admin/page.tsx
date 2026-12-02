@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { AdminPanel } from "@/components/admin/AdminPanel";
+import { recentBusinessRequests } from "@/lib/adminData";
 import { isAdmin } from "@/lib/auth";
 import { cabinetCreators, pendingSubmissions, staleCreators } from "@/lib/creatorData";
 
@@ -15,10 +16,10 @@ export default async function AdminPage() {
       </main>
     );
   }
-  const [pending, stale, creators] = await Promise.all([pendingSubmissions(), staleCreators(), cabinetCreators()]);
+  const [pending, stale, creators, requests] = await Promise.all([pendingSubmissions(), staleCreators(), cabinetCreators(), recentBusinessRequests()]);
   return (
     <main className="container-page max-w-5xl py-10">
-      <AdminPanel pending={pending} stale={stale} creators={creators} />
+      <AdminPanel pending={pending} stale={stale} creators={creators} requests={requests} />
     </main>
   );
 }

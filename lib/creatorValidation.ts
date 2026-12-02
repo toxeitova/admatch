@@ -134,3 +134,9 @@ export function legacyPrices(p: Partial<Record<PriceKey, number | null>>) {
     price_stories: min(p.price_story_one, p.price_story_series),
   };
 }
+
+export const contactStatusSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["new", "checking", "available", "unavailable", "intro_sent", "deal", "no_deal"]),
+  dealAmount: z.number().int().min(0).max(100_000_000).nullable().optional().default(null),
+});

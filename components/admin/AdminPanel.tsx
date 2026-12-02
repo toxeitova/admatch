@@ -5,12 +5,13 @@ import { useState } from "react";
 import { postJson } from "@/components/creator/ui";
 import { PRICE_KEYS, PRICE_LABELS } from "@/lib/creatorValidation";
 import type { CreatorProfile, PendingItem } from "@/lib/creatorData";
+import type { AdminBusinessRequest, ContactStatus } from "@/lib/adminData";
 import { formatThousands } from "@/lib/format";
 
 const n = (v: number | null | undefined) => (v == null ? "—" : formatThousands(v));
 const STATUS: Record<string, string> = { draft: "заполняет", pending: "на проверке", approved: "в подборке", rejected: "отклонён" };
 
-export function AdminPanel({ pending, stale, creators }: { pending: PendingItem[]; stale: CreatorProfile[]; creators: CreatorProfile[] }) {
+export function AdminPanel({ pending, stale, creators, requests }: { pending: PendingItem[]; stale: CreatorProfile[]; creators: CreatorProfile[]; requests: AdminBusinessRequest[] }) {
   const router = useRouter();
   async function logout() {
     await postJson("/api/admin/logout", {});
@@ -22,6 +23,8 @@ export function AdminPanel({ pending, stale, creators }: { pending: PendingItem[
         <h1 className="text-3xl font-extrabold">Админка</h1>
         <button onClick={logout} className="btn-secondary btn-sm">Выйти</button>
       </div>
+
+      <BusinessRequests requests={requests} />
 
       <section>
         <h2 className="text-xl font-extrabold">Аналитика на проверку · {pending.length}</h2>
@@ -133,5 +136,88 @@ function Review({ item }: { item: PendingItem }) {
         <button disabled={busy} onClick={() => decide("reject")} className="btn-secondary">Отклонить</button>
       </div>
     </article>
+  );
+}
+
+const CONTACT_LABEL: Record<ContactStatus, string> = {
+  new: "Новая",
+  checking: "Пишем блогеру",
+  available: "Блогер свободен",
+  unavailable: "Блогер занят",
+  intro_sent: "Познакомили",
+  deal: "Сделка",
+  no_deal: "Без сделки",
+};
+const fmtDate = (iso: string) => new Date(iso).toLocaleString("ru-RU", { timeZone: "Asia/Almaty", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+function BusinessRequests({ requests }: { requests: AdminBusinessRequest[] }) {
+  const [onlySent, setOnlySent] = useState(false);
+  const sent = requests.filter((r) => r.contacts.length > 0);
+  const contacts = requests.flatMap((r) => r.contacts);
+  const open = contacts.filter((c) => ["new", "checking", "available"].includes(c.status)).length;
+  const deals = contacts.filter((c) => c.status === "deal").length;
+  const list = onlySent ? sent : requests;
+  return (
+    <section>
+      <h2 className="text-xl font-extrabold">Бизнесы и заявки</h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        Заполнили форму: <b>{requests.length}</b> · отправили заявку блогеру: <b>{sent.length}</b> · заявок в работе: <b>{open}</b> · сделок: <b>{deals}</b>
+      </p>
+      <label className="mt-2 inline-flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={onlySent} onChange={(e) => setOnlySent(e.target.checked)} /> Только те, кто отправил заявку
+      </label>
+      {list.length === 0 && <p className="mt-2 text-ink-muted">Пока пусто.</p>}
+      <div className="mt-3 space-y-3">
+        {list.map((r) => (
+          <article key={r.id} className="card p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-extrabold">{r.product}</h3>
+              <span className="text-sm text-ink-faint">{fmtDate(r.created_at)}</span>
+            </div>
+            <p className="mt-1 text-sm text-ink-muted">
+              {r.niches.join(", ") || "ниши не выбраны"} · бюджет {r.budget_min == null && r.budget_max == null ? "не указан" : `${n(r.budget_min)}–${n(r.budget_max)} ₸`} · контакт: {r.contact || "не оставил"}
+            </p>
+            {r.contacts.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-faint">Посмотрел подборку, заявку не отправил.</p>
+            ) : (
+              <ul className="mt-2 space-y-2">
+                {r.contacts.map((c) => <ContactRow key={c.id} c={c} />)}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ContactRow({ c }: { c: AdminBusinessRequest["contacts"][number] }) {
+  const router = useRouter();
+  const [status, setStatus] = useState<ContactStatus>(c.status);
+  const [amount, setAmount] = useState(c.deal_amount?.toString() ?? "");
+  const [msg, setMsg] = useState("");
+  async function save(next: ContactStatus, sum = amount) {
+    setStatus(next);
+    setMsg("Сохраняем…");
+    const deal = next === "deal" && sum.trim() ? Number(sum.replace(/\D/g, "")) : null;
+    const r = await postJson("/api/admin/request-status", { id: c.id, status: next, dealAmount: deal });
+    setMsg(r.ok ? "Сохранено" : String(r.data.error ?? "Ошибка"));
+    if (r.ok) router.refresh();
+  }
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-line/70 px-3 py-2 text-sm">
+      <span className="font-semibold">{c.creator_handle ? `@${c.creator_handle}` : "блогер удалён"}</span>
+      <span className="text-ink-faint">{fmtDate(c.created_at)}</span>
+      <select className="input w-auto py-1" value={status} onChange={(e) => save(e.target.value as ContactStatus)} aria-label="Статус заявки">
+        {(Object.keys(CONTACT_LABEL) as ContactStatus[]).map((k) => <option key={k} value={k}>{CONTACT_LABEL[k]}</option>)}
+      </select>
+      {status === "deal" && (
+        <span className="inline-flex items-center gap-2">
+          <input className="input w-32 py-1" inputMode="numeric" placeholder="Сумма, ₸" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <button className="btn-secondary btn-sm" onClick={() => save("deal")}>Сохранить сумму</button>
+        </span>
+      )}
+      {msg && <span className="text-xs text-ink-muted">{msg}</span>}
+    </li>
   );
 }
