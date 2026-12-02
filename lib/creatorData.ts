@@ -36,6 +36,17 @@ export interface CreatorProfile {
   show_proof: boolean | null;
 }
 
+/** Колонка ещё не создана (миграция 0003 не запущена). Тогда работаем по-старому. */
+export function isMissingColumn(e: unknown): boolean {
+  const err = e as { code?: string; message?: string } | null;
+  return !!err && (err.code === "42703" || err.code === "PGRST204" || /column .* does not exist|Could not find the .* column/i.test(err.message ?? ""));
+}
+
+const PROFILE_COLUMNS_OLD =
+  "id,handle,display_name,instagram_url,tiktok_url,niches,contact,status,verified,followers,almaty_share_pct," +
+  "avg_reels_views,stories_reach,er_pct,audience_age_from,audience_age_to,audience_gender,data_checked_at," +
+  `production_included,${PRICE_KEYS.join(",")}`;
+
 const PROFILE_COLUMNS =
   "id,handle,display_name,instagram_url,tiktok_url,niches,contact,status,verified,followers,almaty_share_pct," +
   "avg_reels_views,stories_reach,er_pct,audience_age_from,audience_age_to,audience_gender,data_checked_at," +
@@ -115,7 +126,8 @@ export async function touchLogin(creatorId: string) {
 }
 
 export async function getProfile(creatorId: string): Promise<CreatorProfile | null> {
-  const { data, error } = await db().from("creators").select(PROFILE_COLUMNS).eq("id", creatorId).maybeSingle();
+  let { data, error } = await db().from("creators").select(PROFILE_COLUMNS).eq("id", creatorId).maybeSingle();
+  if (error && isMissingColumn(error)) ({ data, error } = await db().from("creators").select(PROFILE_COLUMNS_OLD).eq("id", creatorId).maybeSingle());
   if (error) throw error;
   if (!data) return null;
   const p = data as unknown as CreatorProfile;
@@ -127,10 +139,13 @@ export async function updateProfile(
   creatorId: string,
   p: { display_name: string; niches: string[]; contact: string; tiktok_url: string; replies_24h: boolean; show_proof: boolean },
 ) {
-  const { error } = await db()
-    .from("creators")
-    .update({ ...p, tiktok_url: p.tiktok_url || null, updated_at: new Date().toISOString() })
-    .eq("id", creatorId);
+  const row = { ...p, tiktok_url: p.tiktok_url || null, updated_at: new Date().toISOString() };
+  let { error } = await db().from("creators").update(row).eq("id", creatorId);
+  if (error && isMissingColumn(error)) {
+    const { replies_24h: _r, show_proof: _s, ...old } = row;
+    void _r; void _s;
+    ({ error } = await db().from("creators").update(old).eq("id", creatorId));
+  }
   if (error) throw error;
 }
 
@@ -329,7 +344,7 @@ export async function staleCreators(): Promise<CreatorProfile[]> {
   const border = new Date(Date.parse(todayIsoAlmaty()) - STATS_MAX_AGE_DAYS * 86_400_000).toISOString().slice(0, 10);
   const { data, error } = await db()
     .from("creators")
-    .select(PROFILE_COLUMNS)
+    .select(PROFILE_COLUMNS_OLD)
     .eq("data_source", "creator_cabinet_screenshots")
     .lt("data_checked_at", border)
     .order("data_checked_at");
@@ -340,7 +355,7 @@ export async function staleCreators(): Promise<CreatorProfile[]> {
 export async function cabinetCreators(): Promise<CreatorProfile[]> {
   const { data, error } = await db()
     .from("creators")
-    .select(PROFILE_COLUMNS)
+    .select(PROFILE_COLUMNS_OLD)
     .in("data_source", ["creator_cabinet", "creator_cabinet_screenshots"])
     .order("updated_at", { ascending: false })
     .limit(100);

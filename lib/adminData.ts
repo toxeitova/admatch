@@ -1,5 +1,6 @@
 // Заявки бизнеса для админки. Только сервер, service_role.
 import "server-only";
+import { isMissingColumn } from "./creatorData";
 import { db } from "./supabase.server";
 
 export const CONTACT_STATUSES = ["new", "checking", "available", "unavailable", "intro_sent", "deal", "no_deal"] as const;
@@ -32,17 +33,15 @@ type Row = Omit<AdminBusinessRequest, "contacts"> & {
 
 /** Последние формы бизнеса и отправленные из них заявки блогерам. */
 export async function recentBusinessRequests(limit = 100): Promise<AdminBusinessRequest[]> {
-  const { data, error } = await db()
-    .from("requests")
-    .select("id,created_at,product,niches,budget_min,budget_max,contact,contact_requests(id,status,deal_amount,rating,review,created_at,creators(handle))")
-    .order("created_at", { ascending: false })
-    .limit(limit);
+  const q = (cols: string) => db().from("requests").select(`id,created_at,product,niches,budget_min,budget_max,contact,contact_requests(${cols})`).order("created_at", { ascending: false }).limit(limit);
+  let { data, error } = await q("id,status,deal_amount,rating,review,created_at,creators(handle)");
+  if (error && isMissingColumn(error)) ({ data, error } = await q("id,status,deal_amount,created_at,creators(handle)"));
   if (error) throw error;
   return ((data ?? []) as unknown as Row[]).map(({ contact_requests, ...r }) => ({
     ...r,
     niches: r.niches ?? [],
     contacts: (contact_requests ?? [])
-      .map((c) => ({ id: c.id, status: c.status, deal_amount: c.deal_amount, rating: c.rating, review: c.review, created_at: c.created_at, creator_handle: c.creators?.handle ?? null }))
+      .map((c) => ({ id: c.id, status: c.status, deal_amount: c.deal_amount, rating: c.rating ?? null, review: c.review ?? null, created_at: c.created_at, creator_handle: c.creators?.handle ?? null }))
       .sort((a, b) => a.created_at.localeCompare(b.created_at)),
   }));
 }
@@ -55,11 +54,9 @@ export async function setContactStatus(
   review = "",
 ): Promise<boolean> {
   const isDeal = status === "deal";
-  const { data, error } = await db()
-    .from("contact_requests")
-    .update({ status, deal_amount: isDeal ? dealAmount : null, rating: isDeal ? rating : null, review: isDeal && review ? review : null })
-    .eq("id", id)
-    .select("id");
+  const upd = (row: Record<string, unknown>) => db().from("contact_requests").update(row).eq("id", id).select("id");
+  let { data, error } = await upd({ status, deal_amount: isDeal ? dealAmount : null, rating: isDeal ? rating : null, review: isDeal && review ? review : null });
+  if (error && isMissingColumn(error)) ({ data, error } = await upd({ status, deal_amount: isDeal ? dealAmount : null }));
   if (error) throw error;
   return (data ?? []).length > 0;
 }
