@@ -1,15 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
 import { AnalyticsInit } from "@/components/AnalyticsInit";
 import { copy } from "@/lib/copy.ru";
+import "@fontsource-variable/manrope/index.css"; // шрифт из пакета: сборка не зависит от Google Fonts
 import "./globals.css";
 
-const manrope = Manrope({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  variable: "--font-manrope",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
@@ -26,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru" className={manrope.variable}>
+    <html lang="ru">
       <body className="flex min-h-dvh flex-col font-sans">
         <AnalyticsInit />
         {children}

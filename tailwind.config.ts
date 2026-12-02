@@ -17,7 +17,7 @@ const config: Config = {
         soft: "0 1px 2px rgba(27,27,35,0.04), 0 8px 24px rgba(27,27,35,0.06)",
         lift: "0 2px 4px rgba(27,27,35,0.06), 0 16px 40px rgba(27,27,35,0.10)",
       },
-      fontFamily: { sans: ["var(--font-manrope)", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["\"Manrope Variable\"", "system-ui", "sans-serif"] },
     },
   },
   plugins: [],
