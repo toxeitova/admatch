@@ -78,9 +78,10 @@ export async function clearCreatorSession() {
 }
 
 export function adminPasswordOk(password: string): boolean {
-  const expected = process.env.ADMIN_PASSWORD;
+  // Пробелы по краям часто попадают при копировании, поэтому их не считаем.
+  const expected = process.env.ADMIN_PASSWORD?.trim();
   if (!expected || expected.length < 6) return false;
-  const a = Buffer.from(password);
+  const a = Buffer.from(password.trim());
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
