@@ -144,3 +144,9 @@ export const contactStatusSchema = z.object({
   rating: z.number().int().min(1).max(5).nullable().optional().default(null),
   review: z.string().trim().max(300).optional().default(""),
 });
+
+export const forgotSchema = z.object({ email: z.string().trim().toLowerCase().email().max(120) });
+export const resetSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{40,60}$/),
+  password: z.string().min(8, "Пароль: минимум 8 символов").max(100),
+});

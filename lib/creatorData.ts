@@ -432,3 +432,35 @@ export async function realCreatorCount(): Promise<number> {
   if (error) return 0;
   return count ?? 0;
 }
+
+// ─── Сброс пароля по почте ───────────────────────────────────────────
+const RESET_TTL_MIN = 60;
+
+/** Новая ссылка для сброса: возвращает токен (в базе хранится только его хеш). */
+export async function createPasswordReset(creatorId: string): Promise<string> {
+  const { randomBytes, createHash } = await import("node:crypto");
+  const token = randomBytes(32).toString("base64url");
+  const { error } = await db().from("password_resets").insert({
+    creator_id: creatorId,
+    token_hash: createHash("sha256").update(token).digest("hex"),
+    expires_at: new Date(Date.now() + RESET_TTL_MIN * 60_000).toISOString(),
+  });
+  if (error) throw error;
+  return token;
+}
+
+/** Проверяет токен и сразу помечает его использованным. Возвращает creator_id или null. */
+export async function consumePasswordReset(token: string): Promise<string | null> {
+  const { createHash } = await import("node:crypto");
+  const hash = createHash("sha256").update(token).digest("hex");
+  const { data, error } = await db()
+    .from("password_resets")
+    .update({ used_at: new Date().toISOString() })
+    .eq("token_hash", hash)
+    .is("used_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .select("creator_id");
+  if (error) throw error;
+  const row = (data ?? [])[0] as { creator_id: string } | undefined;
+  return row?.creator_id ?? null;
+}

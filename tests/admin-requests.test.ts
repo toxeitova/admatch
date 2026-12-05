@@ -34,3 +34,18 @@ describe("trust fields", () => {
     expect(r.show_proof).toBe(false);
   });
 });
+
+import { forgotSchema, resetSchema } from "@/lib/creatorValidation";
+
+describe("password reset", () => {
+  it("normalises the email", () => {
+    expect(forgotSchema.parse({ email: "  Anya@Mail.KZ " }).email).toBe("anya@mail.kz");
+  });
+  it("needs a long token and an 8+ char password", () => {
+    const token = "a".repeat(43);
+    expect(resetSchema.safeParse({ token, password: "12345678" }).success).toBe(true);
+    expect(resetSchema.safeParse({ token, password: "123" }).success).toBe(false);
+    expect(resetSchema.safeParse({ token: "short", password: "12345678" }).success).toBe(false);
+    expect(resetSchema.safeParse({ token: "a".repeat(42) + "'", password: "12345678" }).success).toBe(false);
+  });
+});
