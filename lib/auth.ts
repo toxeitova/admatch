@@ -77,6 +77,11 @@ export async function clearCreatorSession() {
   (await cookies()).delete(CREATOR_COOKIE);
 }
 
+/** Пароль админки задан правильно (есть и не короче 6 символов). */
+export function adminPasswordConfigured(): boolean {
+  return (process.env.ADMIN_PASSWORD?.trim().length ?? 0) >= 6;
+}
+
 export function adminPasswordOk(password: string): boolean {
   // Пробелы по краям часто попадают при копировании, поэтому их не считаем.
   const expected = process.env.ADMIN_PASSWORD?.trim();
