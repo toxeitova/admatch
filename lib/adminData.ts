@@ -24,21 +24,32 @@ export interface AdminBusinessRequest {
   budget_min: number | null;
   budget_max: number | null;
   contact: string | null;
+  business_name: string | null;
+  crm_owner: string | null;
+  follow_up_at: string | null;
+  archived: boolean;
   contacts: AdminContactRequest[];
 }
 
-type Row = Omit<AdminBusinessRequest, "contacts"> & {
+type Row = Omit<AdminBusinessRequest, "contacts" | "business_name" | "crm_owner" | "follow_up_at" | "archived"> & Partial<Pick<AdminBusinessRequest, "business_name" | "crm_owner" | "follow_up_at" | "archived">> & {
   contact_requests: { id: string; status: ContactStatus; deal_amount: number | null; rating: number | null; review: string | null; created_at: string; creators: { handle: string } | null }[] | null;
 };
 
 /** Последние формы бизнеса и отправленные из них заявки блогерам. */
-export async function recentBusinessRequests(limit = 100): Promise<AdminBusinessRequest[]> {
-  const q = (cols: string) => db().from("requests").select(`id,created_at,product,niches,budget_min,budget_max,contact,contact_requests(${cols})`).order("created_at", { ascending: false }).limit(limit);
-  let { data, error } = await q("id,status,deal_amount,rating,review,created_at,creators(handle)");
-  if (error && isMissingColumn(error)) ({ data, error } = await q("id,status,deal_amount,created_at,creators(handle)"));
+export async function recentBusinessRequests(limit = 300): Promise<AdminBusinessRequest[]> {
+  const base = "id,created_at,product,niches,budget_min,budget_max,contact";
+  const q = (crm: string, cols: string) =>
+    db().from("requests").select(`${base}${crm},contact_requests(${cols})`).order("created_at", { ascending: false }).limit(limit);
+  let { data, error } = await q(",business_name,crm_owner,follow_up_at,archived", "id,status,deal_amount,rating,review,created_at,creators(handle)");
+  if (error && isMissingColumn(error)) ({ data, error } = await q("", "id,status,deal_amount,rating,review,created_at,creators(handle)"));
+  if (error && isMissingColumn(error)) ({ data, error } = await q("", "id,status,deal_amount,created_at,creators(handle)"));
   if (error) throw error;
   return ((data ?? []) as unknown as Row[]).map(({ contact_requests, ...r }) => ({
     ...r,
+    business_name: r.business_name ?? null,
+    crm_owner: r.crm_owner ?? null,
+    follow_up_at: r.follow_up_at ?? null,
+    archived: !!r.archived,
     niches: r.niches ?? [],
     contacts: (contact_requests ?? [])
       .map((c) => ({ id: c.id, status: c.status, deal_amount: c.deal_amount, rating: c.rating ?? null, review: c.review ?? null, created_at: c.created_at, creator_handle: c.creators?.handle ?? null }))
@@ -91,4 +102,59 @@ export async function trustFor(creatorIds: string[]): Promise<Map<string, Creato
     t.rating = { avg, count: list.length, last: list.find((x) => x.review)?.review ?? null };
   }
   return out;
+}
+
+// ─── CRM: карточка бизнеса, заметки, блогеры ─────────────────────────
+export interface CrmNote { id: string; request_id: string; author: string | null; body: string; created_at: string }
+
+export async function crmNotes(): Promise<CrmNote[]> {
+  const { data, error } = await db().from("crm_notes").select("id,request_id,author,body,created_at").order("created_at", { ascending: false }).limit(1000);
+  if (error) return []; // таблицы ещё нет (0005 не запущен)
+  return (data ?? []) as CrmNote[];
+}
+
+export async function addCrmNote(requestId: string, author: string, body: string): Promise<void> {
+  const { error } = await db().from("crm_notes").insert({ request_id: requestId, author: author || null, body });
+  if (error) throw error;
+}
+
+export async function updateBusiness(
+  id: string,
+  p: { business_name?: string | null; crm_owner?: string | null; follow_up_at?: string | null; archived?: boolean },
+): Promise<boolean> {
+  const { data, error } = await db().from("requests").update(p).eq("id", id).select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
+export interface AdminCreator {
+  id: string;
+  handle: string;
+  display_name: string | null;
+  niches: string[];
+  followers: number | null;
+  contact: string | null;
+  status: string | null;
+  verified: boolean | null;
+  active: boolean | null;
+  is_test: boolean | null;
+  data_checked_at: string | null;
+  data_source: string | null;
+}
+
+export async function allCreators(): Promise<AdminCreator[]> {
+  const { data, error } = await db()
+    .from("creators")
+    .select("id,handle,display_name,niches,followers,contact,status,verified,active,is_test,data_checked_at,data_source")
+    .order("is_test")
+    .order("handle")
+    .limit(1000);
+  if (error) throw error;
+  return ((data ?? []) as AdminCreator[]).map((c) => ({ ...c, niches: c.niches ?? [] }));
+}
+
+export async function setCreatorActive(id: string, active: boolean): Promise<boolean> {
+  const { data, error } = await db().from("creators").update({ active }).eq("id", id).select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
 }

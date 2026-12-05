@@ -150,3 +150,18 @@ export const resetSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{40,60}$/),
   password: z.string().min(8, "Пароль: минимум 8 символов").max(100),
 });
+
+export const CRM_OWNERS = ["Аружан", "Толеген", "Еркин", "Досжан"] as const;
+export const businessUpdateSchema = z.object({
+  id: z.string().uuid(),
+  business_name: z.string().trim().max(120).nullable().optional(),
+  crm_owner: z.string().trim().max(40).nullable().optional(),
+  follow_up_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  archived: z.boolean().optional(),
+});
+export const crmNoteSchema = z.object({
+  request_id: z.string().uuid(),
+  author: z.string().trim().max(40).optional().default(""),
+  body: z.string().trim().min(1, "Пустая заметка").max(2000),
+});
+export const creatorVisibilitySchema = z.object({ id: z.string().uuid(), active: z.boolean() });

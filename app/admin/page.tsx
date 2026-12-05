@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { AdminLogin } from "@/components/admin/AdminLogin";
 import { AdminPanel } from "@/components/admin/AdminPanel";
-import { recentBusinessRequests } from "@/lib/adminData";
+import { allCreators, crmNotes, recentBusinessRequests } from "@/lib/adminData";
+import { db } from "@/lib/supabase.server";
 import { isAdmin } from "@/lib/auth";
 import { cabinetCreators, pendingSubmissions, staleCreators } from "@/lib/creatorData";
 
@@ -16,10 +17,18 @@ export default async function AdminPage() {
       </main>
     );
   }
-  const [pending, stale, creators, requests] = await Promise.all([pendingSubmissions(), staleCreators(), cabinetCreators(), recentBusinessRequests()]);
+  const [pending, stale, creators, requests, notes, all, crm] = await Promise.all([
+    pendingSubmissions(),
+    staleCreators(),
+    cabinetCreators(),
+    recentBusinessRequests(),
+    crmNotes(),
+    allCreators(),
+    db().from("crm_notes").select("id", { head: true, count: "exact" }),
+  ]);
   return (
-    <main className="container-page max-w-5xl py-10">
-      <AdminPanel pending={pending} stale={stale} creators={creators} requests={requests} />
+    <main className="container-page max-w-6xl py-6 sm:py-10">
+      <AdminPanel pending={pending} stale={stale} creators={creators} requests={requests} notes={notes} allCreators={all} crmReady={!crm.error} />
     </main>
   );
 }
