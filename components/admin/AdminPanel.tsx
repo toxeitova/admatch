@@ -6,16 +6,18 @@ import { postJson } from "@/components/creator/ui";
 import type { AdminBusinessRequest, AdminCreator, ContactStatus, CrmNote } from "@/lib/adminData";
 import type { CreatorProfile, PendingItem } from "@/lib/creatorData";
 import { CRM_OWNERS } from "@/lib/creatorValidation";
-import { CONTACT_LABEL, ContactRow, ResetPassword, Review, STATUS, fmtDate, n } from "./AdminParts";
+import { CONTACT_LABEL, ContactRow, CopyButton, ResetPassword, Review, STATUS, fmtDate, n } from "./AdminParts";
+import { Channels, Templates } from "./AdminTools";
 
 // ─── helpers ──────────────────────────────────────────────────────────
-type Tab = "overview" | "deals" | "businesses" | "bloggers" | "review";
+type Tab = "overview" | "deals" | "businesses" | "bloggers" | "review" | "channels";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Сегодня" },
   { id: "deals", label: "Сделки" },
   { id: "businesses", label: "Бизнесы" },
   { id: "bloggers", label: "Блогеры" },
   { id: "review", label: "Проверка" },
+  { id: "channels", label: "Каналы" },
 ];
 const OPEN: ContactStatus[] = ["new", "checking", "available"];
 const PIPE: ContactStatus[] = ["new", "checking", "available", "intro_sent", "deal"];
@@ -70,26 +72,6 @@ function useMe(): [string, (v: string) => void] {
       } catch {}
     },
   ];
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold hover:bg-[#F5F2EE]"
-      onClick={async (e) => {
-        e.stopPropagation();
-        try {
-          await navigator.clipboard.writeText(text);
-          setDone(true);
-          setTimeout(() => setDone(false), 1200);
-        } catch {}
-      }}
-    >
-      {done ? "Скопировано" : "Копировать"}
-    </button>
-  );
 }
 
 function ContactActions({ contact }: { contact: string | null }) {
@@ -192,6 +174,7 @@ export function AdminPanel(props: {
       {tab === "businesses" && <Businesses requests={props.requests} notes={props.notes} onOpen={setOpen} />}
       {tab === "bloggers" && <Bloggers creators={props.allCreators} cabinet={props.creators} />}
       {tab === "review" && <ReviewTab pending={props.pending} stale={props.stale} />}
+      {tab === "channels" && <Channels requests={props.requests} />}
 
       {opened && <BusinessDrawer r={opened} notes={props.notes.filter((x) => x.request_id === opened.id)} me={me} onClose={() => setOpen(null)} />}
     </div>
@@ -549,6 +532,8 @@ function BusinessDrawer({ r, notes, me, onClose }: { r: AdminBusinessRequest; no
             <ul className="mt-2 space-y-2">{r.contacts.map((c) => <ContactRow key={c.id} c={c} />)}</ul>
           )}
         </section>
+
+        <Templates r={r} me={me} />
 
         <section className="mt-5">
           <h3 className="font-extrabold">Заметки</h3>

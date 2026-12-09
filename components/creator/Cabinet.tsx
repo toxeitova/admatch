@@ -125,6 +125,11 @@ function StatusBanner({ data, stale }: { data: CabinetData; stale: boolean }) {
     <div className={`rounded-card px-5 py-4 font-semibold ${tone}`} role="status">
       {text}
       {sub?.status === "rejected" && p.verified && sub.admin_note && <p className="mt-1 text-sm">Последняя отправка не принята: {sub.admin_note}</p>}
+      {p.verified && p.handle && (
+        <p className="mt-2 text-sm font-normal">
+          Ваша страница для бизнесов: <a className="font-semibold underline" href={`/b/${p.handle}`} target="_blank" rel="noopener noreferrer">admatch.me/b/{p.handle}</a>. Её можно поставить в шапку профиля.
+        </p>
+      )}
     </div>
   );
 }
@@ -477,10 +482,31 @@ function MyRequests({ items }: { items: NonNullable<CabinetData["requests"]> }) 
                 {r.niches.join(", ")}
                 {r.budget_max ? ` · бюджет до ${r.budget_max.toLocaleString("ru-RU")} ₸` : ""} · <span className="font-semibold text-ink">{REQ_STATUS[r.status] ?? r.status}</span>
               </p>
+              {(r.status === "new" || r.status === "checking") && <RespondButtons id={r.id} />}
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+function RespondButtons({ id }: { id: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function send(available: boolean) {
+    setBusy(true);
+    const r = await postJson("/api/creator/respond", { id, available });
+    setBusy(false);
+    if (r.ok) router.refresh();
+    else setMsg(String(r.data.error ?? "Не получилось"));
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <button disabled={busy} onClick={() => send(true)} className="btn-primary btn-sm">Свободен, готов</button>
+      <button disabled={busy} onClick={() => send(false)} className="btn-secondary btn-sm">Занят</button>
+      {msg && <span className="text-xs text-ink-muted">{msg}</span>}
+    </div>
   );
 }

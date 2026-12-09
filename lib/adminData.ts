@@ -1,6 +1,8 @@
 // Заявки бизнеса для админки. Только сервер, service_role.
 import "server-only";
+import { reviewToken } from "./auth";
 import { isMissingColumn } from "./creatorData";
+import { siteUrl } from "./env";
 import { db } from "./supabase.server";
 
 export const CONTACT_STATUSES = ["new", "checking", "available", "unavailable", "intro_sent", "deal", "no_deal"] as const;
@@ -14,6 +16,7 @@ export interface AdminContactRequest {
   review: string | null;
   created_at: string;
   creator_handle: string | null;
+  review_url: string | null;
 }
 
 export interface AdminBusinessRequest {
@@ -28,16 +31,18 @@ export interface AdminBusinessRequest {
   crm_owner: string | null;
   follow_up_at: string | null;
   archived: boolean;
+  utm_source: string | null;
+  utm_campaign: string | null;
   contacts: AdminContactRequest[];
 }
 
-type Row = Omit<AdminBusinessRequest, "contacts" | "business_name" | "crm_owner" | "follow_up_at" | "archived"> & Partial<Pick<AdminBusinessRequest, "business_name" | "crm_owner" | "follow_up_at" | "archived">> & {
+type Row = Omit<AdminBusinessRequest, "contacts" | "business_name" | "crm_owner" | "follow_up_at" | "archived" | "utm_source" | "utm_campaign"> & { utm_source?: string | null; utm_campaign?: string | null } & Partial<Pick<AdminBusinessRequest, "business_name" | "crm_owner" | "follow_up_at" | "archived">> & {
   contact_requests: { id: string; status: ContactStatus; deal_amount: number | null; rating: number | null; review: string | null; created_at: string; creators: { handle: string } | null }[] | null;
 };
 
 /** Последние формы бизнеса и отправленные из них заявки блогерам. */
 export async function recentBusinessRequests(limit = 300): Promise<AdminBusinessRequest[]> {
-  const base = "id,created_at,product,niches,budget_min,budget_max,contact";
+  const base = "id,created_at,product,niches,budget_min,budget_max,contact,utm_source,utm_campaign";
   const q = (crm: string, cols: string) =>
     db().from("requests").select(`${base}${crm},contact_requests(${cols})`).order("created_at", { ascending: false }).limit(limit);
   let { data, error } = await q(",business_name,crm_owner,follow_up_at,archived", "id,status,deal_amount,rating,review,created_at,creators(handle)");
@@ -50,9 +55,11 @@ export async function recentBusinessRequests(limit = 300): Promise<AdminBusiness
     crm_owner: r.crm_owner ?? null,
     follow_up_at: r.follow_up_at ?? null,
     archived: !!r.archived,
+    utm_source: r.utm_source ?? null,
+    utm_campaign: r.utm_campaign ?? null,
     niches: r.niches ?? [],
     contacts: (contact_requests ?? [])
-      .map((c) => ({ id: c.id, status: c.status, deal_amount: c.deal_amount, rating: c.rating ?? null, review: c.review ?? null, created_at: c.created_at, creator_handle: c.creators?.handle ?? null }))
+      .map((c) => ({ id: c.id, status: c.status, deal_amount: c.deal_amount, rating: c.rating ?? null, review: c.review ?? null, created_at: c.created_at, creator_handle: c.creators?.handle ?? null, review_url: c.status === "deal" && c.rating == null ? `${siteUrl()}/review/${reviewToken(c.id)}` : null }))
       .sort((a, b) => a.created_at.localeCompare(b.created_at)),
   }));
 }
@@ -157,4 +164,68 @@ export async function setCreatorActive(id: string, active: boolean): Promise<boo
   const { data, error } = await db().from("creators").update({ active }).eq("id", id).select("id");
   if (error) throw error;
   return (data ?? []).length > 0;
+}
+
+// ─── Отзыв бизнеса по ссылке ─────────────────────────────────────────
+export async function reviewTarget(contactRequestId: string) {
+  const { data, error } = await db()
+    .from("contact_requests")
+    .select("id,status,rating,creators(handle,display_name),requests(product,business_name)")
+    .eq("id", contactRequestId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as unknown as {
+    id: string; status: string; rating: number | null;
+    creators: { handle: string; display_name: string | null } | null;
+    requests: { product: string; business_name?: string | null } | null;
+  } | null;
+}
+
+/** Сохраняет отзыв, только если это сделка и отзыва ещё нет. */
+export async function saveBusinessReview(id: string, rating: number, review: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("contact_requests")
+    .update({ rating, review: review || null })
+    .eq("id", id)
+    .eq("status", "deal")
+    .is("rating", null)
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
+// ─── Ответ блогера «свободен / занят» ────────────────────────────────
+export async function creatorRespond(creatorId: string, contactRequestId: string, available: boolean) {
+  const { data, error } = await db()
+    .from("contact_requests")
+    .update({ status: available ? "available" : "unavailable" })
+    .eq("id", contactRequestId)
+    .eq("creator_id", creatorId)
+    .in("status", ["new", "checking"])
+    .select("id,requests(product,business_name),creators(handle)");
+  if (error) throw error;
+  return ((data ?? [])[0] ?? null) as unknown as { id: string; requests: { product: string; business_name?: string | null } | null; creators: { handle: string } | null } | null;
+}
+
+// ─── Публичная страница блогера ──────────────────────────────────────
+export async function publicCreatorByHandle(handle: string) {
+  const { data, error } = await db()
+    .from("creators")
+    .select("id,handle,display_name,niches,followers,almaty_share_pct,avg_reels_views,stories_reach,er_pct,audience_age_from,audience_age_to,audience_gender,data_checked_at,price_reels_15,price_reels_60,price_post_photo,price_post_carousel,price_story_one,price_story_series,production_included,is_test,active,verified,consent")
+    .eq("handle", handle.toLowerCase())
+    .maybeSingle();
+  if (error) throw error;
+  const c = data as (Record<string, unknown> & { id: string; is_test: boolean; active: boolean; verified: boolean; consent: boolean }) | null;
+  if (!c || !c.active || !c.verified || !c.consent) return null;
+  if (c.is_test && process.env.SHOW_TEST_DATA !== "true") return null;
+  const rv = await db()
+    .from("contact_requests")
+    .select("rating,review,updated_at")
+    .eq("creator_id", c.id)
+    .eq("status", "deal")
+    .not("rating", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(20);
+  const reviews = ((rv.error ? [] : rv.data) ?? []) as { rating: number; review: string | null; updated_at: string }[];
+  return { creator: c, reviews };
 }

@@ -103,3 +103,12 @@ export async function isAdmin(): Promise<boolean> {
 export async function clearAdminSession() {
   (await cookies()).delete(ADMIN_COOKIE);
 }
+
+// ─── Ссылки для отзыва бизнеса (подписанные, 60 дней) ─────────────────
+export function reviewToken(contactRequestId: string): string {
+  return sign({ r: contactRequestId, t: "review", exp: Math.floor(Date.now() / 1000) + 60 * 86_400 });
+}
+export function readReviewToken(token: string): string | null {
+  const d = unsign<{ r: string; t: string }>(token);
+  return d && d.t === "review" && typeof d.r === "string" ? d.r : null;
+}

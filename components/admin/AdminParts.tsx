@@ -126,7 +126,34 @@ export function ContactRow({ c }: { c: AdminBusinessRequest["contacts"][number] 
           <button className="btn-secondary btn-sm" onClick={() => save("deal")}>Сохранить</button>
         </span>
       )}
+      {c.review_url && (
+        <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+          отзыв бизнеса по ссылке: <CopyButton text={c.review_url} label="Скопировать ссылку" />
+        </span>
+      )}
+      {c.creator_handle && <a href={`/b/${c.creator_handle}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-accent-ink underline">страница блогера</a>}
       {msg && <span className="text-xs text-ink-muted">{msg}</span>}
     </li>
   );
 }
+
+export function CopyButton({ text, label = "Копировать" }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold hover:bg-[#F5F2EE]"
+      onClick={async (e) => {
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        } catch {}
+      }}
+    >
+      {done ? "Скопировано" : label}
+    </button>
+  );
+}
+

@@ -148,3 +148,22 @@ export function availabilityChangedMessage(c: { handle: string; before: string[]
 export function pricesChangedMessage(c: { handle: string; lines: string[] }): string {
   return [`💸 @${c.handle} обновил цены`, ...c.lines].join("\n");
 }
+
+/** Файл в чат команды (для еженедельной копии базы). */
+export async function sendTelegramDocument(filename: string, data: Uint8Array, caption: string): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return false;
+  try {
+    const form = new FormData();
+    form.append("chat_id", chatId);
+    form.append("caption", caption);
+    form.append("document", new Blob([new Uint8Array(data)]), filename);
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: form, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) console.error("[telegram] sendDocument failed:", res.status, await res.text().catch(() => ""));
+    return res.ok;
+  } catch (e) {
+    console.error("[telegram] sendDocument error:", e);
+    return false;
+  }
+}

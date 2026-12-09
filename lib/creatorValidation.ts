@@ -165,3 +165,9 @@ export const crmNoteSchema = z.object({
   body: z.string().trim().min(1, "Пустая заметка").max(2000),
 });
 export const creatorVisibilitySchema = z.object({ id: z.string().uuid(), active: z.boolean() });
+export const businessReviewSchema = z.object({
+  token: z.string().min(20).max(400),
+  rating: z.number().int().min(1).max(5),
+  review: z.string().trim().max(300).optional().default(""),
+});
+export const creatorRespondSchema = z.object({ id: z.string().uuid(), available: z.boolean() });
