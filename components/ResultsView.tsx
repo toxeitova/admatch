@@ -162,6 +162,9 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
         </div>
       )}
 
+      {/* место под нижнюю панель «Сохранено», чтобы она не закрывала кнопки */}
+      {n > 0 && savedCount > 0 && tab === "all" && <div aria-hidden className="h-24 sm:h-20" />}
+
       {contactTarget && (
         <ContactModal
           target={contactTarget}
