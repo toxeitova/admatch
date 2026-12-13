@@ -1,4 +1,6 @@
 "use client";
+import { useCopy } from "@/components/LangProvider";
+import { nicheLabel } from "@/lib/i18n";
 // Небольшие общие элементы форм кабинета.
 import { NICHES } from "@/lib/niches";
 
@@ -14,9 +16,10 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 }
 
 export function NichePicker({ value, onChange, error }: { value: string[]; onChange: (v: string[]) => void; error?: string }) {
+  const copy = useCopy();
   return (
     <fieldset>
-      <legend className="field-label">Ваши ниши (до 3)</legend>
+      <legend className="field-label">{copy.join.niches}</legend>
       <div className="flex flex-wrap gap-2">
         {NICHES.map((n) => {
           const on = value.includes(n);
@@ -32,7 +35,7 @@ export function NichePicker({ value, onChange, error }: { value: string[]; onCha
                 on ? "border-accent-strong bg-accent-soft text-accent-ink" : "border-line bg-white text-ink-muted hover:border-ink/30"
               }`}
             >
-              {n}
+              {nicheLabel(n, copy)}
             </button>
           );
         })}

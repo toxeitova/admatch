@@ -1,16 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import { AnalyticsInit } from "@/components/AnalyticsInit";
-import { copy } from "@/lib/copy.ru";
+import { LangProvider } from "@/components/LangProvider";
+import { ThirdPartyAnalytics } from "@/components/ThirdPartyAnalytics";
+import { getServerCopy } from "@/lib/i18n.server";
 import "@fontsource-variable/manrope/index.css"; // шрифт из пакета: сборка не зависит от Google Fonts
 import "./globals.css";
 
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: copy.meta.title,
-  description: copy.meta.description,
-  openGraph: { title: copy.meta.title, description: copy.meta.description, locale: "ru_RU", type: "website" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, copy } = await getServerCopy();
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+    title: copy.meta.title,
+    description: copy.meta.description,
+    openGraph: { title: copy.meta.title, description: copy.meta.description, locale: lang === "kk" ? "kk_KZ" : "ru_RU", type: "website" },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -18,12 +23,16 @@ export const viewport: Viewport = {
   themeColor: "#FAF8F6",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { lang } = await getServerCopy();
   return (
-    <html lang="ru">
+    <html lang={lang}>
       <body className="flex min-h-dvh flex-col font-sans">
         <AnalyticsInit />
-        {children}
+        <LangProvider lang={lang}>
+          {children}
+          <ThirdPartyAnalytics />
+        </LangProvider>
       </body>
     </html>
   );

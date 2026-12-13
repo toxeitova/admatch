@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatAvailability } from "@/lib/availability";
 import { PRICE_KEYS, PRICE_LABELS, type PriceKey } from "@/lib/creatorValidation";
 import { formatThousands } from "@/lib/format";
+import { ReferralCard } from "./ReferralCard";
 import { Field, NichePicker, postJson, toInt } from "./ui";
 
 export interface CabinetData {
@@ -67,6 +68,7 @@ export function Cabinet({ data }: { data: CabinetData }) {
       </div>
 
       <StatusBanner data={data} stale={!!stale} />
+      {data.welcome && <ReferralCard handle={p.handle} />}
 
       <section className="card p-5 sm:p-6">
         <h2 className="text-xl font-extrabold">Ваша статистика в AdMatch</h2>
@@ -84,6 +86,7 @@ export function Cabinet({ data }: { data: CabinetData }) {
       <PricesForm data={data} />
       <AvailabilityForm initial={data.availability} today={data.today} />
       <ProfileForm data={data} />
+      {!data.welcome && <ReferralCard handle={p.handle} />}
       <PasswordForm />
       {sub && <p className="text-center text-xs text-ink-faint">Последняя отправка аналитики: {new Date(sub.created_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" })}</p>}
     </div>

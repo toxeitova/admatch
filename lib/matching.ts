@@ -3,6 +3,7 @@
 import { MATCHING_CONFIG as CFG } from "./matching.config";
 import { formatPct, formatPrice } from "./format";
 import type { Format } from "./niches";
+import { copy as ru, type Copy } from "./copy.ru";
 import type { Creator, MatchRequest, RankedCreator } from "./types";
 
 type ScorableCreator = Omit<Creator, "id" | "contact" | "data_source" | "data_checked_at"> & { id?: string };
@@ -163,28 +164,29 @@ export function isLiked(creator: ScorableCreator, req: MatchRequest): boolean {
 }
 
 /** Текст «Почему подходит»: why_fits_text или сборка из сработавших критериев. */
-export function buildWhyFits(creator: ScorableCreator, req: MatchRequest): string {
-  const liked = isLiked(creator, req) ? `${CFG.likedLabel} · ` : "";
+export function buildWhyFits(creator: ScorableCreator, req: MatchRequest, c: Copy = ru): string {
+  const w = c.why;
+  const liked = isLiked(creator, req) ? `${w.liked} · ` : "";
   if (creator.why_fits_text?.trim()) return liked + creator.why_fits_text.trim();
 
   const parts: string[] = [];
   const niches = matchedNiches(creator, req);
-  if (niches.length) parts.push(`${niches.length > 1 ? "Ниши" : "Ниша"}: ${niches.join(", ")}`);
+  if (niches.length) parts.push(`${niches.length > 1 ? w.niches : w.niche}: ${niches.map((n) => c.niches[n] ?? n).join(", ")}`);
 
-  if (creator.almaty_share_pct) parts.push(`${creator.almaty_share_pct}% аудитории из Алматы`);
+  if (creator.almaty_share_pct) parts.push(w.almaty(creator.almaty_share_pct));
 
   const min = minPrice(creator, req.formats);
   if (min) {
-    const label = `${FORMAT_LABELS[min.format]} ${formatPrice(min.price)}`;
-    if (min.price >= req.budget_min && min.price <= req.budget_max) parts.push(`${label} — в вашем бюджете`);
-    else if (min.price < req.budget_min) parts.push(`${label} — дешевле вашего бюджета`);
-    else if (budgetPoints(min.price, req) > 0) parts.push(`${label} — чуть выше бюджета`);
+    const label = `${c.formatLabels[min.format]} ${formatPrice(min.price)}`;
+    if (min.price >= req.budget_min && min.price <= req.budget_max) parts.push(`${label} — ${w.inBudget}`);
+    else if (min.price < req.budget_min) parts.push(`${label} — ${w.cheaper}`);
+    else if (budgetPoints(min.price, req) > 0) parts.push(`${label} — ${w.slightlyAbove}`);
   }
 
-  if (ageOverlaps(creator, req) && genderMatches(creator, req)) parts.push("Аудитория вашего возраста и пола");
+  if (ageOverlaps(creator, req) && genderMatches(creator, req)) parts.push(w.audience);
 
   const er = creator.er_pct == null ? null : Number(creator.er_pct);
-  if (er != null && erPoints(er) > 0) parts.push(`Вовлечённость ${formatPct(er)}`);
+  if (er != null && erPoints(er) > 0) parts.push(w.er(formatPct(er)));
 
   return liked + parts.join(" · ");
 }

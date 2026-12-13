@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     return json({ error: "rate limited" }, 429);
   }
 
-  // принимаем только 6 разрешённых событий с корректными props; остальные отбрасываем
+  // принимаем только разрешённые события (EVENT_NAMES) с корректными props; остальные отбрасываем
   const rows = batch.data.flatMap((raw) => {
     const e = eventSchema.safeParse(raw);
     if (!e.success) return [];

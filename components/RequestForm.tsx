@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSessionId, getUtm, loadDraft, saveDraft, saveRequestContact, track } from "@/lib/analytics";
-import { copy } from "@/lib/copy.ru";
 import { formatThousands, parseAmount } from "@/lib/format";
 import { CITIES, DEADLINES, FORMATS, GENDERS, GOALS, NICHES, type Format } from "@/lib/niches";
-import { fieldErrors, requestSchema } from "@/lib/validation";
+import { fieldErrors, makeRequestSchema } from "@/lib/validation";
+import { nicheLabel } from "@/lib/i18n";
+import { useCopy, useLang } from "./LangProvider";
 import { suggestNiches } from "@/lib/nicheSuggest";
 
-const f = copy.form;
 const MAX_NICHES = 3;
 
 export interface FormState {
@@ -31,6 +31,7 @@ export interface FormState {
   contact: string;
   consent: boolean;
   website: string;
+  budget_unknown?: boolean;
 }
 
 const INITIAL: FormState = {
@@ -39,11 +40,12 @@ const INITIAL: FormState = {
   niches: [],
   age_from: "18",
   age_to: "35",
-  gender: "",
-  goal: "",
+  // growth-спринт: необязательные поля предзаполнены, чтобы заявка требовала минимум ввода
+  gender: "all",
+  goal: "sales",
   budget_min: "",
   budget_max: "",
-  deadline_type: "",
+  deadline_type: "month",
   deadline_date: "",
   formats: [],
   content_requirements: "",
@@ -51,7 +53,13 @@ const INITIAL: FormState = {
   contact: "",
   consent: false,
   website: "",
+  budget_unknown: false,
 };
+
+/** Поля в блоке «Уточнить…»: при ошибке в них блок раскрывается. */
+const ADVANCED_FIELDS = new Set(["age_from", "age_to", "gender", "goal", "deadline_type", "deadline_date", "formats", "content_requirements", "liked_creators"]);
+/** «Пока не определился с бюджетом» = весь диапазон цен. */
+const BUDGET_ANY = { min: 0, max: 500_000 };
 
 // порядок для фокуса на первой ошибке
 const FIELD_ORDER = [
@@ -71,8 +79,8 @@ function toPayload(s: FormState) {
     age_to: toNum(s.age_to),
     gender: s.gender || undefined,
     goal: s.goal || undefined,
-    budget_min: parseAmount(s.budget_min) ?? undefined,
-    budget_max: parseAmount(s.budget_max) ?? undefined,
+    budget_min: s.budget_unknown ? BUDGET_ANY.min : (parseAmount(s.budget_min) ?? undefined),
+    budget_max: s.budget_unknown ? BUDGET_ANY.max : (parseAmount(s.budget_max) ?? undefined),
     deadline_type: s.deadline_type || undefined,
     deadline_date: s.deadline_type === "date" ? s.deadline_date : null,
     formats: s.formats,
@@ -91,6 +99,10 @@ function todayIso() {
 }
 
 export function RequestForm() {
+  const copy = useCopy();
+  const lang = useLang();
+  const f = copy.form;
+  const requestSchema = useMemo(() => makeRequestSchema(copy.errors), [copy]);
   const router = useRouter();
   const [state, setState] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -106,8 +118,13 @@ export function RequestForm() {
     if (draft) setState((s) => ({ ...s, ...draft, consent: false, website: "" }));
   }, []);
 
+  const [showMore, setShowMore] = useState(false);
+
   const markStarted = () => {
-    if (startedAt.current === null) startedAt.current = Date.now();
+    if (startedAt.current === null) {
+      startedAt.current = Date.now();
+      track("request_started", { lang });
+    }
   };
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -134,6 +151,11 @@ export function RequestForm() {
   function focusFirstError(errs: Record<string, string>) {
     const first = FIELD_ORDER.find((k) => errs[k]);
     if (!first) return;
+    if (ADVANCED_FIELDS.has(first) && !showMore) {
+      setShowMore(true);
+      setTimeout(() => focusFirstError(errs), 50);
+      return;
+    }
     const el = document.getElementById(`field-${first}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     const focusable = el?.matches("input,textarea,select,button")
@@ -189,6 +211,7 @@ export function RequestForm() {
           budget_min: parsed.data.budget_min,
           budget_max: parsed.data.budget_max,
           form_duration_sec: startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0,
+          lang,
         },
         requestId,
       );
@@ -267,7 +290,7 @@ export function RequestForm() {
                   onClick={() => toggleNiche(n)}
                   className="rounded-full border border-[#1E6B47] bg-white px-3 py-1 text-sm font-bold text-[#1E6B47] hover:bg-[#1E6B47] hover:text-white"
                 >
-                  + {n}
+                  + {nicheLabel(n, copy)}
                 </button>
               ))}
             </div>
@@ -287,7 +310,7 @@ export function RequestForm() {
                 className={chipClass(selected)}
               >
                 {selected && <CheckMark />}
-                {n}
+                {nicheLabel(n, copy)}
               </button>
             );
           })}
@@ -298,88 +321,25 @@ export function RequestForm() {
         <FieldError id="niches" message={err("niches")} />
       </fieldset>
 
-      {/* 4. Возраст */}
-      <fieldset>
-        <legend className="field-label">
-          {f.age.label} <Req />
-        </legend>
-        <div className="grid max-w-xs grid-cols-2 gap-3">
-          <NumberBox
-            id="age_from"
-            label={f.age.from}
-            value={state.age_from}
-            onChange={(v) => update("age_from", v)}
-            invalid={!!err("age_from")}
-            describedBy={describedBy("age_from")}
-          />
-          <NumberBox
-            id="age_to"
-            label={f.age.to}
-            value={state.age_to}
-            onChange={(v) => update("age_to", v)}
-            invalid={!!err("age_to")}
-            describedBy={describedBy("age_to")}
-          />
-        </div>
-        <p id="hint-age" className="field-hint">
-          {f.age.hint}
-        </p>
-        <FieldError id="age_from" message={err("age_from")} />
-        {!err("age_from") && <FieldError id="age_to" message={err("age_to")} />}
-      </fieldset>
-
-      {/* 5. Пол */}
-      <fieldset id="field-gender">
-        <legend className="field-label">
-          {f.gender.label} <Req />
-        </legend>
-        <div className="grid grid-cols-3 gap-1 rounded-card bg-white p-1 shadow-soft" role="radiogroup">
-          {GENDERS.map((g) => (
-            <label key={g} className="relative">
-              <input
-                type="radio"
-                name="gender"
-                value={g}
-                checked={state.gender === g}
-                onChange={() => update("gender", g)}
-                className="peer sr-only"
-                aria-describedby={describedBy("gender")}
-              />
-              <span className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl px-2 text-center text-sm font-bold text-ink-muted transition-colors peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong">
-                {f.gender.options[g]}
-              </span>
-            </label>
-          ))}
-        </div>
-        <FieldError id="gender" message={err("gender")} />
-      </fieldset>
-
-      {/* 6. Цель */}
-      <fieldset id="field-goal">
-        <legend className="field-label">
-          {f.goal.label} <Req />
-        </legend>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {GOALS.map((g) => (
-            <RadioCard
-              key={g}
-              name="goal"
-              value={g}
-              checked={state.goal === g}
-              onChange={() => update("goal", g)}
-              label={f.goal.options[g]}
-              describedBy={describedBy("goal")}
-            />
-          ))}
-        </div>
-        <FieldError id="goal" message={err("goal")} />
-      </fieldset>
-
       {/* 7. Бюджет */}
       <fieldset aria-describedby="hint-budget">
         <legend className="field-label">
           {f.budget.label} <Req />
         </legend>
+        <label className="mb-3 flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={!!state.budget_unknown}
+            onChange={(e) => update("budget_unknown", e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-[#D6342A]"
+          />
+          <span>
+            <span className="font-semibold">{f.budgetUnknown}</span>
+            {state.budget_unknown && <span className="block text-sm text-ink-muted">{f.budgetUnknownHint}</span>}
+          </span>
+        </label>
+        {!state.budget_unknown && (
+        <>
         <BudgetSlider
           min={state.budget_min}
           max={state.budget_max}
@@ -416,14 +376,110 @@ export function RequestForm() {
         <p id="hint-budget" className="field-hint">
           {f.budget.hint}
         </p>
+        </>
+        )}
         <FieldError id="budget_min" message={err("budget_min")} />
         {!err("budget_min") && <FieldError id="budget_max" message={err("budget_max")} />}
+      </fieldset>
+
+      {/* Необязательные уточнения (growth-спринт: в основной форме только продукт, ниша, бюджет и контакт) */}
+      <div className="rounded-card border border-line">
+        <button
+          type="button"
+          onClick={() => setShowMore((v) => !v)}
+          aria-expanded={showMore}
+          aria-controls="form-more"
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        >
+          <span>
+            <span className="block font-bold">{f.more}</span>
+            <span className="block text-sm text-ink-muted">{f.moreHint}</span>
+          </span>
+          <span aria-hidden="true" className={`text-xl transition-transform ${showMore ? "rotate-45" : ""}`}>+</span>
+        </button>
+        {showMore && (
+          <div id="form-more" className="space-y-7 border-t border-line px-4 pb-5 pt-5">
+      {/* 4. Возраст */}
+      <fieldset>
+        <legend className="field-label">
+          {f.age.label}
+        </legend>
+        <div className="grid max-w-xs grid-cols-2 gap-3">
+          <NumberBox
+            id="age_from"
+            label={f.age.from}
+            value={state.age_from}
+            onChange={(v) => update("age_from", v)}
+            invalid={!!err("age_from")}
+            describedBy={describedBy("age_from")}
+          />
+          <NumberBox
+            id="age_to"
+            label={f.age.to}
+            value={state.age_to}
+            onChange={(v) => update("age_to", v)}
+            invalid={!!err("age_to")}
+            describedBy={describedBy("age_to")}
+          />
+        </div>
+        <p id="hint-age" className="field-hint">
+          {f.age.hint}
+        </p>
+        <FieldError id="age_from" message={err("age_from")} />
+        {!err("age_from") && <FieldError id="age_to" message={err("age_to")} />}
+      </fieldset>
+
+      {/* 5. Пол */}
+      <fieldset id="field-gender">
+        <legend className="field-label">
+          {f.gender.label}
+        </legend>
+        <div className="grid grid-cols-3 gap-1 rounded-card bg-white p-1 shadow-soft" role="radiogroup">
+          {GENDERS.map((g) => (
+            <label key={g} className="relative">
+              <input
+                type="radio"
+                name="gender"
+                value={g}
+                checked={state.gender === g}
+                onChange={() => update("gender", g)}
+                className="peer sr-only"
+                aria-describedby={describedBy("gender")}
+              />
+              <span className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl px-2 text-center text-sm font-bold text-ink-muted transition-colors peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong">
+                {f.gender.options[g]}
+              </span>
+            </label>
+          ))}
+        </div>
+        <FieldError id="gender" message={err("gender")} />
+      </fieldset>
+
+      {/* 6. Цель */}
+      <fieldset id="field-goal">
+        <legend className="field-label">
+          {f.goal.label}
+        </legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {GOALS.map((g) => (
+            <RadioCard
+              key={g}
+              name="goal"
+              value={g}
+              checked={state.goal === g}
+              onChange={() => update("goal", g)}
+              label={f.goal.options[g]}
+              describedBy={describedBy("goal")}
+            />
+          ))}
+        </div>
+        <FieldError id="goal" message={err("goal")} />
       </fieldset>
 
       {/* 8. Сроки */}
       <fieldset id="field-deadline_type">
         <legend className="field-label">
-          {f.deadline.label} <Req />
+          {f.deadline.label}
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {DEADLINES.map((d) => (
@@ -518,6 +574,10 @@ export function RequestForm() {
           onChange={(e) => update("liked_creators", e.target.value)}
         />
         <FieldError id="liked_creators" message={err("liked_creators")} />
+      </div>
+
+          </div>
+        )}
       </div>
 
       {/* 12. Контакт */}
@@ -616,6 +676,8 @@ function CheckMark() {
 }
 
 function Req() {
+  const copy = useCopy();
+  const f = copy.form;
   return (
     <span className="text-accent-ink" aria-label={f.required}>
       *
@@ -624,6 +686,8 @@ function Req() {
 }
 
 function Opt() {
+  const copy = useCopy();
+  const f = copy.form;
   return <span className="text-sm font-medium text-ink-faint">({f.optional})</span>;
 }
 
@@ -645,6 +709,11 @@ function Spinner() {
   );
 }
 
+/** Отступ под подпись «от / до» внутри поля: зависит от длины подписи (в казахском она длиннее). */
+function prefixPad(label: string): string {
+  return `${Math.max(3, 1.5 + label.length * 0.5)}rem`;
+}
+
 function NumberBox(props: {
   id: string;
   label: string;
@@ -663,7 +732,8 @@ function NumberBox(props: {
         type="text"
         inputMode="numeric"
         maxLength={2}
-        className={`input pl-12 ${props.invalid ? "input-invalid" : ""}`}
+        className={`input ${props.invalid ? "input-invalid" : ""}`}
+        style={{ paddingLeft: prefixPad(props.label) }}
         value={props.value}
         onChange={(e) => props.onChange(e.target.value.replace(/\D/g, ""))}
         aria-invalid={props.invalid}
@@ -681,6 +751,8 @@ const B_STEP = 5_000;
 const B_DEFAULT: [number, number] = [30_000, 100_000];
 
 function BudgetSlider(props: { min: string; max: string; onChange: (lo: string, hi: string) => void }) {
+  const copy = useCopy();
+  const f = copy.form;
   const clamp = (n: number) => Math.min(B_MAX, Math.max(B_MIN, n));
   const lo = clamp(parseAmount(props.min) ?? B_DEFAULT[0]);
   const hi = clamp(parseAmount(props.max) ?? B_DEFAULT[1]);
@@ -749,7 +821,8 @@ function MoneyBox(props: {
         autoComplete="off"
         maxLength={11}
         placeholder={props.placeholder}
-        className={`input pl-12 ${props.invalid ? "input-invalid" : ""}`}
+        className={`input ${props.invalid ? "input-invalid" : ""}`}
+        style={{ paddingLeft: prefixPad(props.label) }}
         value={props.value}
         onChange={(e) => {
           const n = parseAmount(e.target.value);

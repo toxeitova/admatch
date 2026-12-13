@@ -179,6 +179,11 @@ function flush(useBeacon = false): void {
   if (queue.length) flush(useBeacon);
 }
 
+/** Отправить очередь немедленно (перед перезагрузкой страницы). */
+export function flushNow(): void {
+  flush(true);
+}
+
 function listen(): void {
   if (listening) return;
   listening = true;
@@ -188,8 +193,25 @@ function listen(): void {
   window.addEventListener("pagehide", () => flush(true));
 }
 
+/** Дублируем событие воронки в GA4 (event) и Яндекс Метрику (цель). Массивы — строкой. */
+function forwardToExternal(name: EventName, props: Record<string, unknown>): void {
+  try {
+    const flat: Record<string, string | number | boolean> = {};
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null) continue;
+      flat[k] = typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : Array.isArray(v) ? v.join(", ") : JSON.stringify(v);
+    }
+    window.gtag?.("event", name, flat);
+    const ymId = Number(process.env.NEXT_PUBLIC_YM_ID);
+    if (ymId) window.ym?.(ymId, "reachGoal", name, flat);
+  } catch {
+    /* внешняя аналитика не должна ломать интерфейс */
+  }
+}
+
 export function track(name: EventName, props: Record<string, unknown>, requestId?: string | null): void {
   if (typeof window === "undefined") return;
+  forwardToExternal(name, props);
   listen();
   queue.push({ sessionId: getSessionId(), requestId: requestId ?? null, name, props });
   if (!timer) timer = setTimeout(() => flush(), 500);

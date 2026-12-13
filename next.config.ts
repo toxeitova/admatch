@@ -1,16 +1,27 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+const GA = !!process.env.NEXT_PUBLIC_GA_ID;
+const YM = !!process.env.NEXT_PUBLIC_YM_ID;
+
+// Внешняя аналитика (GA4, Яндекс Метрика): домены разрешаем, только если счётчик включён.
+const extScripts = [...(GA ? ["https://www.googletagmanager.com"] : []), ...(YM ? ["https://mc.yandex.ru", "https://yastatic.net"] : [])];
+const extConnect = [
+  ...(GA ? ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"] : []),
+  ...(YM ? ["https://mc.yandex.ru", "https://mc.yandex.com", "wss://mc.yandex.ru"] : []),
+];
+const ext = (list: string[]) => (list.length ? ` ${list.join(" ")}` : "");
 
 // Content-Security-Policy: страница грузит скрипты, стили и картинки только с нашего домена.
 // 'unsafe-inline' для скриптов нужен Next.js (встроенные данные страницы); eval — только в dev.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${ext(extScripts)}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${isDev ? " ws:" : ""}${ext(extConnect)}`,
+  ...(YM ? ["frame-src blob: https://mc.yandex.ru https://mc.yandex.com"] : []),
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",
