@@ -48,13 +48,13 @@
     @apply btn bg-accent-strong text-white shadow-soft hover:bg-accent-hover;
   }
   .btn-secondary {
-    @apply btn border border-line bg-white text-ink hover:border-ink/30;
+    @apply btn border border-line bg-surface text-ink hover:border-ink/30;
   }
   .btn-sm {
     @apply min-h-[40px] px-4 py-2 text-sm;
   }
   .card {
-    @apply rounded-card bg-white shadow-soft;
+    @apply rounded-card bg-surface shadow-soft;
   }
   .chip {
     @apply inline-flex items-center rounded-full bg-page px-3 py-1 text-sm font-medium text-ink-muted;
@@ -69,7 +69,7 @@
     @apply mt-1.5 text-sm font-semibold text-accent-ink;
   }
   .input {
-    @apply block w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-ink-faint/80 focus:border-accent-strong focus:outline-none focus:ring-2 focus:ring-accent-strong/20;
+    @apply block w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint/80 focus:border-accent-strong focus:outline-none focus:ring-2 focus:ring-accent-strong/20;
   }
   .input-invalid {
     @apply border-accent-strong;

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
-import { formatCount, formatPrice } from "@/lib/format";
+import { formatCount, formatDate, formatPrice } from "@/lib/format";
 import { nicheLabel } from "@/lib/i18n";
 import type { PublicCreator } from "@/lib/types";
 import { Avatar, minPrice } from "./CreatorCard";
@@ -126,7 +126,7 @@ export function Catalog({ creators }: { creators: PublicCreator[] }) {
                   <div className="min-w-0">
                     <p className="flex items-center gap-1 truncate text-lg font-extrabold">
                       <span className="truncate">@{c.handle}</span>
-                      {c.verified && <span className="shrink-0 text-ok-strong" title={c.data_checked_at ? copy.card.verifiedShort(c.data_checked_at) : undefined}><IconBadgeCheck className="h-5 w-5" /></span>}
+                      {c.verified && <span className="shrink-0 text-ok-strong" title={c.data_checked_at ? copy.card.verifiedShort(formatDate(c.data_checked_at, copy)) : undefined}><IconBadgeCheck className="h-5 w-5" /></span>}
                     </p>
                     {c.display_name && <p className="truncate text-sm text-ink-muted">{c.display_name}</p>}
                   </div>
