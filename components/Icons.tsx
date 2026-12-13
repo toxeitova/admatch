@@ -46,3 +46,11 @@ export const IconExternal = ({ className = "h-4 w-4" }: P) => (
 export const IconChevron = ({ className = "h-4 w-4" }: P) => (
   <svg {...base} className={className}><path d="m6 9 6 6 6-6" /></svg>
 );
+export const IconHeart = ({ className = "h-5 w-5", filled = false }: P & { filled?: boolean }) => (
+  <svg {...base} fill={filled ? "currentColor" : "none"} className={className}>
+    <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" />
+  </svg>
+);
+export const IconSparkle = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" /><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7Z" /></svg>
+);

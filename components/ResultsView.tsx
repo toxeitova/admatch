@@ -10,7 +10,26 @@ import { nicheLabel } from "@/lib/i18n";
 import type { PublicMatch, PublicRequest } from "@/lib/types";
 import { ContactModal, type ContactTarget } from "./ContactModal";
 import { CreatorCard } from "./CreatorCard";
-import { IconCheck, IconSearch } from "./Icons";
+import { IconCheck, IconHeart, IconSearch } from "./Icons";
+
+/** Сохранённые блогеры (♥) по каждой подборке — только на этом устройстве. */
+const savedKey = (requestId: string) => `am_saved_${requestId}`;
+function loadSaved(requestId: string): string[] {
+  try {
+    const raw = localStorage.getItem(savedKey(requestId));
+    const v = raw ? JSON.parse(raw) : [];
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function storeSaved(requestId: string, ids: string[]) {
+  try {
+    localStorage.setItem(savedKey(requestId), JSON.stringify(ids));
+  } catch {
+    /* приватный режим: сохраняем только в памяти */
+  }
+}
 
 
 export function ResultsView({ request, matches }: { request: PublicRequest; matches: PublicMatch[] }) {
@@ -19,6 +38,24 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
   const n = matches.length;
   const [contactTarget, setContactTarget] = useState<ContactTarget | null>(null);
   const [businessContact, setBusinessContact] = useState<string>(copy.contactFallback);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [tab, setTab] = useState<"all" | "saved">("all");
+
+  useEffect(() => {
+    setSaved(loadSaved(request.id));
+  }, [request.id]);
+
+  const toggleSave = (m: PublicMatch) => {
+    setSaved((prev) => {
+      const isSaved = prev.includes(m.creator.id);
+      const next = isSaved ? prev.filter((x) => x !== m.creator.id) : [...prev, m.creator.id];
+      storeSaved(request.id, next);
+      track("creator_saved", { creator_id: m.creator.id, rank: m.rank, saved: !isSaved }, request.id);
+      return next;
+    });
+  };
+  const savedCount = matches.filter((m) => saved.includes(m.creator.id)).length;
+  const shown = tab === "saved" ? matches.filter((m) => saved.includes(m.creator.id)) : matches;
 
   useEffect(() => {
     const saved = getRequestContact(request.id);
@@ -52,11 +89,39 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
       )}
 
       {n > 0 && (
-        <ol className="mt-8 space-y-4">
-          {matches.map((m) => (
+        <div className="sticky top-[64px] z-10 -mx-4 mt-6 bg-page/90 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
+          <div role="tablist" className="inline-flex rounded-full border border-line bg-white p-1 text-sm font-bold">
+            {(["all", "saved"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={`h-9 rounded-full px-4 transition-colors ${tab === t ? "bg-ink text-white" : "text-ink-muted hover:text-ink"}`}
+              >
+                {t === "all" ? r.tabAll(n) : r.tabSaved(savedCount)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {n > 0 && tab === "saved" && savedCount === 0 && (
+        <p className="mt-4 rounded-card border-2 border-dashed border-line bg-white p-6 text-center text-ink-muted">
+          <IconHeart className="mx-auto mb-2 h-7 w-7 text-accent" />
+          {r.savedEmpty}
+        </p>
+      )}
+
+      {n > 0 && (
+        <ol className="mt-4 space-y-4">
+          {shown.map((m) => (
             <li key={m.creator.id}>
               <CreatorCard
                 match={m}
+                saved={saved.includes(m.creator.id)}
+                onToggleSave={() => toggleSave(m)}
                 onOpen={() => track("card_opened", { creator_id: m.creator.id, rank: m.rank }, request.id)}
                 onContact={() => {
                   track("contact_clicked", { creator_id: m.creator.id, rank: m.rank }, request.id);
@@ -73,6 +138,27 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
           <p className="font-semibold leading-relaxed">{copy.manual.banner}</p>
           <ManualRequest requestId={request.id} contact={businessContact} className="mt-4" />
           <RecentResults exclude={request.id} className="mt-6" />
+        </div>
+      )}
+
+      {n > 0 && savedCount > 0 && tab === "all" && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-[480px] sm:-translate-x-1/2 sm:rounded-full sm:border sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 font-bold">
+              <IconHeart filled className="h-5 w-5 text-accent" />
+              {r.savedBar(savedCount)}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("saved");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="btn-primary btn-sm"
+            >
+              {r.savedShow}
+            </button>
+          </div>
         </div>
       )}
 

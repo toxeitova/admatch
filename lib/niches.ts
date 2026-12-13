@@ -38,5 +38,6 @@ export const EVENT_NAMES = [
   "creator_cta_click",
   "creator_signup",
   "referral_share",
+  "creator_saved",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];

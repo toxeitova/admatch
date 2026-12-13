@@ -132,6 +132,7 @@ export const eventPropsSchemas = {
     })
     .strict(),
   referral_share: z.object({ channel: z.enum(["copy", "whatsapp", "telegram"]) }).strict(),
+  creator_saved: z.object({ creator_id: z.string().uuid(), rank: z.number().int().min(1).max(50), saved: z.boolean() }).strict(),
 } satisfies Record<(typeof EVENT_NAMES)[number], z.ZodTypeAny>;
 
 export const eventSchema = z.object({
