@@ -27,32 +27,28 @@ export default async function HomePage() {
           <div aria-hidden className="pointer-events-none absolute -left-40 top-40 h-80 w-80 rounded-full bg-ok-strong/10 blur-3xl" />
           <div className="container-page relative pb-14 pt-10 sm:pb-20 sm:pt-16">
           <div className="max-w-3xl">
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-sm font-semibold text-ink-muted shadow-soft">
-              <span className="h-2 w-2 rounded-full bg-ok-strong" aria-hidden />
-              {t.badge}
-            </span>
-            <h1 className="text-[2rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="text-[2.1rem] font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
               {t.h1}
             </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t.subtitle}</p>
-            <div className="mt-8 flex flex-col items-start gap-3">
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">
+              {t.subtitle}{" "}
+              <span className="whitespace-nowrap font-semibold text-ok">{t.badge}.</span>
+            </p>
+            <div className="mt-7 flex flex-col gap-3 xs:flex-row">
               <TrackedLink href="/request" event="business_cta_click" place="hero" className="btn-primary w-full px-7 text-lg xs:w-auto">
                 {t.cta}
                 <IconArrowRight />
               </TrackedLink>
-              <p className="text-sm text-ink-faint">{t.ctaNote}</p>
-              {realCount >= COUNTER_MIN && (
-                <p className="text-sm font-semibold text-ok">{t.counter(realCount)}</p>
-              )}
-              <div className="mt-2 flex w-full flex-col gap-3 xs:w-auto xs:flex-row">
-                <TrackedLink href="/bloggers" event="business_cta_click" place="hero_catalog" className="btn-secondary w-full xs:w-auto">
-                  {t.catalogCta}
-                </TrackedLink>
-                <TrackedLink href="/creator/join" event="creator_cta_click" place="hero" className="btn-secondary w-full xs:w-auto">
-                  {t.creatorCta}
-                </TrackedLink>
-              </div>
+              <TrackedLink href="/bloggers" event="business_cta_click" place="hero_catalog" className="btn-secondary w-full text-lg xs:w-auto">
+                {t.catalogCta}
+              </TrackedLink>
             </div>
+            {realCount >= COUNTER_MIN && (
+              <p className="mt-4 text-sm font-semibold text-ok">{t.counter(realCount)}</p>
+            )}
+            <TrackedLink href="/creator/join" event="creator_cta_click" place="hero" className="mt-5 inline-block text-sm font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline">
+              {t.creatorCta}
+            </TrackedLink>
             <RecentResults className="mt-8 max-w-xl" />
           </div>
           </div>
