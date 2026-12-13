@@ -1,4 +1,4 @@
-// Все тексты интерфейса. Для казахской версии — создать copy.kk.ts с той же структурой.
+// Все тексты интерфейса (русский). Казахская версия — copy.kk.ts с той же структурой (тип Copy).
 
 /** Контакт команды для вопросов и удаления данных (страница /terms). */
 export const TEAM_CONTACT = "@admatch_team в Telegram";
@@ -10,6 +10,10 @@ export const copy = {
     how: "Как это работает",
     cta: "Подобрать блогеров",
     home: "На главную",
+    creators: "Блогерам",
+    ctaShort: "Подобрать",
+    aria: "Основная навигация",
+    lang: "Язык сайта",
   },
 
   footer: {
@@ -55,6 +59,8 @@ export const copy = {
     ],
     finalTitle: "Готовы найти своих блогеров?",
     finalCta: "Подобрать блогеров",
+    counter: (n: number) => `В базе ${n} проверенных блогеров Алматы`,
+    creatorCta: "Я блогер — разместить профиль",
   },
 
   form: {
@@ -185,6 +191,45 @@ export const copy = {
     active: (date: string) => `Активен: последняя публикация ${date}`,
     noData: "—",
     avatarAlt: (handle: string) => `Аватар @${handle}`,
+    nichesAria: "Ниши",
+    replies24h: "Отвечает за 24 часа",
+    reviews: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "отзыв" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "отзыва" : "отзывов"}`,
+    proof: "Скриншот статистики",
+    reviewSource: "со слов бизнеса после сделки",
+  },
+
+  /** Названия ниш для показа (в БД ниши хранятся по-русски). */
+  niches: {} as Record<string, string>,
+
+  formatLabels: { reels: "Reels", stories: "Stories", post: "Пост", tiktok: "TikTok" },
+  priceLabels: {
+    price_reels_15: "Reels до 15 сек",
+    price_reels_60: "Reels до 1 мин",
+    price_post_photo: "Пост, 1 фото",
+    price_post_carousel: "Пост-карусель",
+    price_story_one: "Сторис, 1 шт",
+    price_story_series: "Серия сторис",
+  },
+
+  /** Сборка текста «Почему подходит». */
+  why: {
+    liked: "Вы отметили этого блогера",
+    niche: "Ниша",
+    niches: "Ниши",
+    almaty: (pct: number) => `${pct}% аудитории из Алматы`,
+    inBudget: "в вашем бюджете",
+    cheaper: "дешевле вашего бюджета",
+    slightlyAbove: "чуть выше бюджета",
+    audience: "Аудитория вашего возраста и пола",
+    er: (v: string) => `Вовлечённость ${v}`,
+  },
+
+  format: {
+    locale: "ru-RU",
+    thousand: "тыс.",
+    million: "млн",
+    months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+    date: (d: number, month: string, y: number) => `${d} ${month} ${y}`,
   },
 
   manual: {
@@ -235,6 +280,12 @@ export const copy = {
       text: (handle: string, contact: string) =>
         `Мы проверим, свободен ли @${handle}, и напишем вам в течение 24 часов в ${contact}.`,
       commission: "Комиссию 10% берём только если сделка состоится.",
+      now: "Сейчас:",
+      nowText: (handle: string) => ` пишем @${handle} и проверяем, свободен ли он.`,
+      by: (time: string) => `До ${time}:`,
+      byText: (contact: string) => ` ответим вам${contact ? ` в ${contact}` : ""}.`,
+      busy: (handle: string) => `Если @${handle} занят:`,
+      busyText: " предложим похожего блогера.",
     },
     direct: {
       title: (handle: string) => `Контакт @${handle}`,
@@ -280,6 +331,31 @@ export const copy = {
     ],
   },
 
+  join: {
+    metaTitle: "Регистрация блогера — AdMatch",
+    h1: "Кабинет блогера",
+    subtitle: "Добавьте профиль, статистику и цены. После проверки вас увидят бизнесы Алматы, которые ищут блогеров.",
+    handle: "Ник в Instagram",
+    handleHint: "Например: @almaty_foodie",
+    handlePlaceholder: "@ваш_ник",
+    name: "Имя",
+    niches: "Ваши ниши (до 3)",
+    contact: "Телефон или Telegram для связи",
+    contactHint: "Не показываем бизнесам. Нужен, чтобы мы могли предложить вам рекламу.",
+    contactPlaceholder: "+7 7XX XXX XX XX или @telegram",
+    tiktok: "TikTok (необязательно)",
+    email: "Email",
+    password: "Пароль",
+    passwordHint: "Минимум 8 символов",
+    consent: "Согласен(на), что AdMatch покажет мой профиль, статистику и цены бизнесам, и с",
+    consentLink: "условиями сервиса",
+    checkFields: "Проверьте поля формы",
+    submit: "Создать кабинет",
+    submitting: "Создаём кабинет…",
+    haveAccount: "Уже есть кабинет?",
+    login: "Войти",
+  },
+
   notFound: {
     title: "Страница не найдена",
     text: "Возможно, ссылка устарела. Начните новый подбор — это займёт пару минут.",
@@ -294,3 +370,15 @@ export const copy = {
     termsTitle: "Условия и конфиденциальность — AdMatch",
   },
 } as const;
+
+/** Тип словаря: та же структура, но строки не литеральные — чтобы copy.kk.ts мог её реализовать. */
+type Widen<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends (...args: infer A) => infer R
+      ? (...args: A) => Widen<R>
+      : T extends object
+        ? { [K in keyof T]: Widen<T[K]> }
+        : T;
+export type Copy = Widen<typeof copy>;

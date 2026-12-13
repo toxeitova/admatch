@@ -1,4 +1,5 @@
 import "server-only";
+import type { Copy } from "./copy.ru";
 import { trustFor, type CreatorTrust } from "./adminData";
 // Доступ к данным для API-роутов и серверных страниц. Все запросы — через service_role.
 import { db } from "./supabase.server";
@@ -114,7 +115,7 @@ export interface ResultsPayload {
 }
 
 /** Заявка и подборка для страницы результатов. Без contact заявки и блогеров. */
-export async function getResults(id: string): Promise<ResultsPayload | null> {
+export async function getResults(id: string, c?: Copy): Promise<ResultsPayload | null> {
   if (!isUuid(id)) return null;
   const [reqRes, matchesRes] = await Promise.all([
     db().from("requests").select(`${PUBLIC_REQUEST_COLUMNS},liked_creators`).eq("id", id).maybeSingle(),
@@ -143,11 +144,11 @@ export async function getResults(id: string): Promise<ResultsPayload | null> {
       const b = scoreCreator({ ...creator, consent: true, is_test: false }, matchReq);
       return {
         parts: { niche: Math.round(b.niche), budget: b.budget, audience: b.age + b.gender, almaty: b.almaty, er: b.er },
-        availability: formatAvailability(avail.get(creator.id) ?? []),
+        availability: formatAvailability(avail.get(creator.id) ?? [], c?.format.months),
         trust: trust.get(creator.id),
         rank: m.rank,
         score: m.score,
-        whyFits: buildWhyFits({ ...creator, consent: true, is_test: false }, matchReq),
+        whyFits: buildWhyFits({ ...creator, consent: true, is_test: false }, matchReq, c),
         creator,
       };
     });

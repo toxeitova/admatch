@@ -1,5 +1,6 @@
+"use client";
 // Скелетоны для состояния загрузки подборки.
-import { copy } from "@/lib/copy.ru";
+import { useCopy } from "./LangProvider";
 export function CardSkeleton() {
   return (
     <div className="card p-5 sm:p-6" aria-hidden>
@@ -33,6 +34,7 @@ export function CardSkeleton() {
 }
 
 export function ResultsSkeleton() {
+  const copy = useCopy();
   return (
     <div role="status" aria-live="polite">
       <span className="sr-only">{copy.errors.loading}</span>

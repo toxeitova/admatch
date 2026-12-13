@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { RequestForm } from "@/components/RequestForm";
-import { copy } from "@/lib/copy.ru";
+import { getServerCopy } from "@/lib/i18n.server";
 
-export const metadata: Metadata = { title: copy.meta.requestTitle };
+export async function generateMetadata(): Promise<Metadata> {
+  const { copy } = await getServerCopy();
+  return { title: copy.meta.requestTitle };
+}
 
-export default function RequestPage() {
+export default async function RequestPage() {
+  const { copy } = await getServerCopy();
   return (
     <>
       <Header showCta={false} />

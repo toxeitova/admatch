@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSessionId, getUtm, loadDraft, saveDraft, saveRequestContact, track } from "@/lib/analytics";
-import { copy } from "@/lib/copy.ru";
 import { formatThousands, parseAmount } from "@/lib/format";
 import { CITIES, DEADLINES, FORMATS, GENDERS, GOALS, NICHES, type Format } from "@/lib/niches";
-import { fieldErrors, requestSchema } from "@/lib/validation";
+import { fieldErrors, makeRequestSchema } from "@/lib/validation";
+import { nicheLabel } from "@/lib/i18n";
+import { useCopy, useLang } from "./LangProvider";
 import { suggestNiches } from "@/lib/nicheSuggest";
 
-const f = copy.form;
 const MAX_NICHES = 3;
 
 export interface FormState {
@@ -91,6 +91,10 @@ function todayIso() {
 }
 
 export function RequestForm() {
+  const copy = useCopy();
+  const lang = useLang();
+  const f = copy.form;
+  const requestSchema = useMemo(() => makeRequestSchema(copy.errors), [copy]);
   const router = useRouter();
   const [state, setState] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -189,6 +193,7 @@ export function RequestForm() {
           budget_min: parsed.data.budget_min,
           budget_max: parsed.data.budget_max,
           form_duration_sec: startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0,
+          lang,
         },
         requestId,
       );
@@ -267,7 +272,7 @@ export function RequestForm() {
                   onClick={() => toggleNiche(n)}
                   className="rounded-full border border-[#1E6B47] bg-white px-3 py-1 text-sm font-bold text-[#1E6B47] hover:bg-[#1E6B47] hover:text-white"
                 >
-                  + {n}
+                  + {nicheLabel(n, copy)}
                 </button>
               ))}
             </div>
@@ -287,7 +292,7 @@ export function RequestForm() {
                 className={chipClass(selected)}
               >
                 {selected && <CheckMark />}
-                {n}
+                {nicheLabel(n, copy)}
               </button>
             );
           })}
@@ -616,6 +621,8 @@ function CheckMark() {
 }
 
 function Req() {
+  const copy = useCopy();
+  const f = copy.form;
   return (
     <span className="text-accent-ink" aria-label={f.required}>
       *
@@ -624,6 +631,8 @@ function Req() {
 }
 
 function Opt() {
+  const copy = useCopy();
+  const f = copy.form;
   return <span className="text-sm font-medium text-ink-faint">({f.optional})</span>;
 }
 
@@ -645,6 +654,11 @@ function Spinner() {
   );
 }
 
+/** Отступ под подпись «от / до» внутри поля: зависит от длины подписи (в казахском она длиннее). */
+function prefixPad(label: string): string {
+  return `${Math.max(3, 1.5 + label.length * 0.5)}rem`;
+}
+
 function NumberBox(props: {
   id: string;
   label: string;
@@ -663,7 +677,8 @@ function NumberBox(props: {
         type="text"
         inputMode="numeric"
         maxLength={2}
-        className={`input pl-12 ${props.invalid ? "input-invalid" : ""}`}
+        className={`input ${props.invalid ? "input-invalid" : ""}`}
+        style={{ paddingLeft: prefixPad(props.label) }}
         value={props.value}
         onChange={(e) => props.onChange(e.target.value.replace(/\D/g, ""))}
         aria-invalid={props.invalid}
@@ -681,6 +696,8 @@ const B_STEP = 5_000;
 const B_DEFAULT: [number, number] = [30_000, 100_000];
 
 function BudgetSlider(props: { min: string; max: string; onChange: (lo: string, hi: string) => void }) {
+  const copy = useCopy();
+  const f = copy.form;
   const clamp = (n: number) => Math.min(B_MAX, Math.max(B_MIN, n));
   const lo = clamp(parseAmount(props.min) ?? B_DEFAULT[0]);
   const hi = clamp(parseAmount(props.max) ?? B_DEFAULT[1]);
@@ -749,7 +766,8 @@ function MoneyBox(props: {
         autoComplete="off"
         maxLength={11}
         placeholder={props.placeholder}
-        className={`input pl-12 ${props.invalid ? "input-invalid" : ""}`}
+        className={`input ${props.invalid ? "input-invalid" : ""}`}
+        style={{ paddingLeft: prefixPad(props.label) }}
         value={props.value}
         onChange={(e) => {
           const n = parseAmount(e.target.value);

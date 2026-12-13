@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { copy } from "@/lib/copy.ru";
+import { useCopy } from "@/components/LangProvider";
 
 export default function ResultsError({ reset }: { error: Error; reset: () => void }) {
+  const copy = useCopy();
   return (
     <main className="container-page flex max-w-3xl flex-col items-center py-16 text-center">
       <p role="alert" className="text-lg font-semibold">

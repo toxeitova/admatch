@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getRequestContact, markResultsViewed, saveRecentResult, secondsFromLanding, track } from "@/lib/analytics";
 import { RecentResults } from "./RecentResults";
-import { copy } from "@/lib/copy.ru";
+import { useCopy } from "./LangProvider";
 import { formatPrice, pluralRu } from "@/lib/format";
+import { nicheLabel } from "@/lib/i18n";
 import type { PublicMatch, PublicRequest } from "@/lib/types";
 import { ContactModal, type ContactTarget } from "./ContactModal";
 import { CreatorCard } from "./CreatorCard";
 import { IconCheck, IconSearch } from "./Icons";
 
-const r = copy.results;
 
 export function ResultsView({ request, matches }: { request: PublicRequest; matches: PublicMatch[] }) {
+  const copy = useCopy();
+  const r = copy.results;
   const n = matches.length;
   const [contactTarget, setContactTarget] = useState<ContactTarget | null>(null);
   const [businessContact, setBusinessContact] = useState<string>(copy.contactFallback);
@@ -87,8 +89,10 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
 }
 
 function RequestSummary({ request }: { request: PublicRequest }) {
+  const copy = useCopy();
+  const r = copy.results;
   const chips = [
-    ...request.niches,
+    ...request.niches.map((x) => nicheLabel(x, copy)),
     `${r.summaryBudget(formatPrice(request.budget_min).replace(/ ₸$/, ""), formatPrice(request.budget_max))}`,
     `${r.summaryGender[request.gender]}, ${r.summaryAge(request.age_from, request.age_to)}`,
   ];
@@ -110,6 +114,7 @@ function RequestSummary({ request }: { request: PublicRequest }) {
 }
 
 function EmptyState({ requestId, contact }: { requestId: string; contact: string }) {
+  const copy = useCopy();
   const e = copy.empty;
   return (
     <section className="card flex flex-col items-center px-5 py-10 text-center sm:px-10" aria-labelledby="empty-title">
@@ -145,6 +150,7 @@ function ManualRequest({
   className?: string;
   extra?: React.ReactNode;
 }) {
+  const copy = useCopy();
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
 
   async function send() {

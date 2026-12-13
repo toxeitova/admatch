@@ -2,7 +2,7 @@
 const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
 /** days: ISO-даты YYYY-MM-DD. Возвращает строки по месяцам. */
-export function formatAvailability(days: string[]): string[] {
+export function formatAvailability(days: string[], months: readonly string[] = MONTHS_GEN): string[] {
   const sorted = [...new Set(days)].sort();
   const byMonth = new Map<string, number[]>();
   for (const d of sorted) {
@@ -22,7 +22,7 @@ export function formatAvailability(days: string[]): string[] {
       parts.push(prev - start >= 2 ? `${start}–${prev}` : start === prev ? `${start}` : `${start}, ${prev}`);
       start = prev = n;
     }
-    out.push(`${parts.join(", ")} ${MONTHS_GEN[Number(key.slice(5, 7)) - 1]}`);
+    out.push(`${parts.join(", ")} ${months[Number(key.slice(5, 7)) - 1]}`);
   }
   return out;
 }
