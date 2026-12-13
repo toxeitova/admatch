@@ -1,14 +1,15 @@
 import { after } from "next/server";
-import { copy } from "@/lib/copy.ru";
+import { getServerCopy } from "@/lib/locale.server";
 import { createRequestWithMatches } from "@/lib/data";
 import { json, readJson, serverError } from "@/lib/api";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
 import { newRequestMessage, sendTelegram } from "@/lib/telegram";
-import { fieldErrors, requestSchema } from "@/lib/validation";
+import { buildRequestSchema, fieldErrors } from "@/lib/validation";
 
 const LIMIT_PER_HOUR = 10;
 
 export async function POST(req: Request) {
+  const copy = await getServerCopy();
   let body: unknown;
   try {
     body = await readJson(req);
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     return json({ requestId: null });
   }
 
-  const parsed = requestSchema.safeParse(body);
+  const parsed = buildRequestSchema(copy.errors).safeParse(body);
   if (!parsed.success) return json({ error: "validation", fields: fieldErrors(parsed.error) }, 400);
 
   if (!rateLimit(`req:${clientIp(req.headers)}`, LIMIT_PER_HOUR, 60 * 60 * 1000)) {

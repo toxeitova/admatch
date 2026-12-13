@@ -1,11 +1,12 @@
 import { after } from "next/server";
-import { copy } from "@/lib/copy.ru";
+import { getServerCopy } from "@/lib/locale.server";
 import { createManualRequest, getRequestForTeam } from "@/lib/data";
 import { json, readJson, serverError } from "@/lib/api";
 import { manualRequestMessage, sendTelegram } from "@/lib/telegram";
 import { manualSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
+  const copy = await getServerCopy();
   let body: unknown;
   try {
     body = await readJson(req);

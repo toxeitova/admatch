@@ -1,6 +1,9 @@
 "use client";
 // Небольшие общие элементы форм кабинета.
 import { NICHES } from "@/lib/niches";
+import { getCopy } from "@/lib/copy";
+import { toLocale } from "@/lib/i18n";
+import { useCopy } from "../LocaleProvider";
 
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
@@ -14,9 +17,10 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 }
 
 export function NichePicker({ value, onChange, error }: { value: string[]; onChange: (v: string[]) => void; error?: string }) {
+  const copy = useCopy();
   return (
     <fieldset>
-      <legend className="field-label">Ваши ниши (до 3)</legend>
+      <legend className="field-label">{copy.creator.common.nichesLegend}</legend>
       <div className="flex flex-wrap gap-2">
         {NICHES.map((n) => {
           const on = value.includes(n);
@@ -32,7 +36,7 @@ export function NichePicker({ value, onChange, error }: { value: string[]; onCha
                 on ? "border-accent-strong bg-accent-soft text-accent-ink" : "border-line bg-white text-ink-muted hover:border-ink/30"
               }`}
             >
-              {n}
+              {copy.niches[n]}
             </button>
           );
         })}
@@ -53,6 +57,8 @@ export async function postJson(url: string, body: unknown): Promise<{ ok: boolea
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     return { ok: res.ok && data.ok === true, data };
   } catch {
-    return { ok: false, data: { error: "Нет связи. Попробуйте ещё раз." } };
+    // Вне React: язык берём из того же cookie, что и переключатель.
+    const lang = typeof document === "undefined" ? undefined : /(?:^|; )am_lang=([^;]*)/.exec(document.cookie)?.[1];
+    return { ok: false, data: { error: getCopy(toLocale(lang)).creator.common.noConnection } };
   }
 }

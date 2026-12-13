@@ -1,8 +1,10 @@
-// Свободные даты блогера: «6–10, 15–20, 29, 30 ноября».
-const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+// Свободные даты блогера: «6–10, 15–20, 29, 30 ноября» (kk: «6–10, 15–20, 29, 30 қараша»).
+import { getCopy } from "./copy";
+import { DEFAULT_LOCALE, type Locale } from "./i18n";
 
 /** days: ISO-даты YYYY-MM-DD. Возвращает строки по месяцам. */
-export function formatAvailability(days: string[]): string[] {
+export function formatAvailability(days: string[], locale: Locale = DEFAULT_LOCALE): string[] {
+  const MONTHS_GEN = getCopy(locale).fmt.monthsGen;
   const sorted = [...new Set(days)].sort();
   const byMonth = new Map<string, number[]>();
   for (const d of sorted) {

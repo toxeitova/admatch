@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { copy } from "@/lib/copy.ru";
+import { getServerCopy } from "@/lib/locale.server";
 
-export const metadata: Metadata = { title: copy.meta.termsTitle };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getServerCopy()).meta.termsTitle };
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const copy = await getServerCopy();
   return (
     <>
       <Header />

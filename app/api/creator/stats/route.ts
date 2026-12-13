@@ -2,23 +2,25 @@ import { after } from "next/server";
 import { json, readJson, serverError } from "@/lib/api";
 import { getCreatorId } from "@/lib/creatorSession";
 import { createSubmission, getProfile, latestSubmission } from "@/lib/creatorData";
-import { statsSchema } from "@/lib/creatorValidation";
+import { buildStatsSchema } from "@/lib/creatorValidation";
+import { getServerCopy } from "@/lib/locale.server";
 import { sendTelegram, statsSubmittedMessage } from "@/lib/telegram";
 
 export async function POST(req: Request) {
+  const e = (await getServerCopy()).creator.errors;
   const creatorId = await getCreatorId();
   if (!creatorId) return json({ error: "auth" }, 401);
   let body: unknown;
   try {
     body = await readJson(req, 4_200_000);
   } catch {
-    return json({ error: "Файлы слишком большие. Загрузите меньше скриншотов." }, 413);
+    return json({ error: e.filesTooBig }, 413);
   }
-  const parsed = statsSchema.safeParse(body);
+  const parsed = buildStatsSchema(e).safeParse(body);
   if (!parsed.success) return json({ error: parsed.error.issues[0]?.message ?? "validation" }, 400);
   try {
     const last = await latestSubmission(creatorId);
-    if (last?.status === "pending") return json({ error: "Прошлая аналитика ещё на проверке. Дождитесь ответа." }, 409);
+    if (last?.status === "pending") return json({ error: e.statsPending }, 409);
     const { screenshots, ...s } = parsed.data;
     await createSubmission(
       creatorId,

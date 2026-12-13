@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { IconSearch } from "@/components/Icons";
-import { copy } from "@/lib/copy.ru";
+import { getServerCopy } from "@/lib/locale.server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const copy = await getServerCopy();
   return (
     <>
       <Header />

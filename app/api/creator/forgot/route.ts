@@ -4,6 +4,7 @@ import { forgotSchema } from "@/lib/creatorValidation";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { clientIp } from "@/lib/rateLimit";
 import { recordFailure, tooManyFailures } from "@/lib/throttle";
+import { getServerCopy } from "@/lib/locale.server";
 
 // Всегда отвечаем одинаково, чтобы нельзя было узнать, есть ли такой email.
 const OK = { ok: true };
@@ -16,6 +17,7 @@ function siteUrl(req: Request): string {
 }
 
 export async function POST(req: Request) {
+  const e = (await getServerCopy()).creator.errors;
   let body: unknown;
   try {
     body = await readJson(req, 2_000);
@@ -23,15 +25,15 @@ export async function POST(req: Request) {
     return json({ error: "bad_request" }, 400);
   }
   const parsed = forgotSchema.safeParse(body);
-  if (!parsed.success) return json({ error: "Проверьте email" }, 400);
+  if (!parsed.success) return json({ error: e.email }, 400);
   if (!emailConfigured()) {
-    return json({ error: "Сброс по почте пока не подключён. Напишите нам в WhatsApp, ссылка ниже." }, 503);
+    return json({ error: e.forgotUnavailable }, 503);
   }
   const ip = clientIp(req.headers);
   const keys = [`reset-email:${parsed.data.email}`, `reset-ip:${ip}`];
   try {
     if ((await tooManyFailures(keys[0], 3, 60)) || (await tooManyFailures(keys[1], 10, 60))) {
-      return json({ error: "Слишком много запросов. Попробуйте через час." }, 429);
+      return json({ error: e.tooManyRequestsHour }, 429);
     }
     await Promise.all(keys.map(recordFailure)); // считаем каждый запрос
     const acc = await findAccountByEmail(parsed.data.email);

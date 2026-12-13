@@ -1,18 +1,14 @@
 // Подбор блогеров под заявку: обязательные фильтры → баллы → сортировка → топ-N.
 // Чистые функции без доступа к БД, чтобы их можно было покрыть unit-тестами.
 import { MATCHING_CONFIG as CFG } from "./matching.config";
+import { copy as ruCopy, type Copy } from "./copy.ru";
 import { formatPct, formatPrice } from "./format";
 import type { Format } from "./niches";
 import type { Creator, MatchRequest, RankedCreator } from "./types";
 
 type ScorableCreator = Omit<Creator, "id" | "contact" | "data_source" | "data_checked_at"> & { id?: string };
 
-export const FORMAT_LABELS: Record<Format, string> = {
-  reels: "Reels",
-  stories: "Stories",
-  post: "Пост",
-  tiktok: "TikTok",
-};
+export const FORMAT_LABELS: Record<Format, string> = ruCopy.formats;
 
 const PRICE_FIELD = {
   reels: "price_reels",
@@ -163,28 +159,30 @@ export function isLiked(creator: ScorableCreator, req: MatchRequest): boolean {
 }
 
 /** Текст «Почему подходит»: why_fits_text или сборка из сработавших критериев. */
-export function buildWhyFits(creator: ScorableCreator, req: MatchRequest): string {
-  const liked = isLiked(creator, req) ? `${CFG.likedLabel} · ` : "";
+export function buildWhyFits(creator: ScorableCreator, req: MatchRequest, copy: Copy = ruCopy): string {
+  const t = copy.match;
+  const liked = isLiked(creator, req) ? `${t.liked} · ` : "";
+  // why_fits_text пишет команда (по-русски) — показываем как есть на любом языке
   if (creator.why_fits_text?.trim()) return liked + creator.why_fits_text.trim();
 
   const parts: string[] = [];
-  const niches = matchedNiches(creator, req);
-  if (niches.length) parts.push(`${niches.length > 1 ? "Ниши" : "Ниша"}: ${niches.join(", ")}`);
+  const niches = matchedNiches(creator, req).map((n) => copy.niches[n as keyof typeof copy.niches] ?? n);
+  if (niches.length) parts.push(`${niches.length > 1 ? t.nichesPlural : t.niche}: ${niches.join(", ")}`);
 
-  if (creator.almaty_share_pct) parts.push(`${creator.almaty_share_pct}% аудитории из Алматы`);
+  if (creator.almaty_share_pct) parts.push(t.almaty(creator.almaty_share_pct));
 
   const min = minPrice(creator, req.formats);
   if (min) {
-    const label = `${FORMAT_LABELS[min.format]} ${formatPrice(min.price)}`;
-    if (min.price >= req.budget_min && min.price <= req.budget_max) parts.push(`${label} — в вашем бюджете`);
-    else if (min.price < req.budget_min) parts.push(`${label} — дешевле вашего бюджета`);
-    else if (budgetPoints(min.price, req) > 0) parts.push(`${label} — чуть выше бюджета`);
+    const label = `${copy.formats[min.format]} ${formatPrice(min.price)}`;
+    if (min.price >= req.budget_min && min.price <= req.budget_max) parts.push(t.inBudget(label));
+    else if (min.price < req.budget_min) parts.push(t.cheaper(label));
+    else if (budgetPoints(min.price, req) > 0) parts.push(t.slightlyAbove(label));
   }
 
-  if (ageOverlaps(creator, req) && genderMatches(creator, req)) parts.push("Аудитория вашего возраста и пола");
+  if (ageOverlaps(creator, req) && genderMatches(creator, req)) parts.push(t.audience);
 
   const er = creator.er_pct == null ? null : Number(creator.er_pct);
-  if (er != null && erPoints(er) > 0) parts.push(`Вовлечённость ${formatPct(er)}`);
+  if (er != null && erPoints(er) > 0) parts.push(t.er(formatPct(er)));
 
   return liked + parts.join(" · ");
 }

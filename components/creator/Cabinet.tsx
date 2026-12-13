@@ -3,8 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatAvailability } from "@/lib/availability";
-import { PRICE_KEYS, PRICE_LABELS, type PriceKey } from "@/lib/creatorValidation";
+import { PRICE_KEYS, type PriceKey } from "@/lib/creatorValidation";
 import { formatThousands } from "@/lib/format";
+import { INTL_LOCALE } from "@/lib/i18n";
+import type { Niche } from "@/lib/niches";
+import { useCopy, useLocale } from "../LocaleProvider";
 import { Field, NichePicker, postJson, toInt } from "./ui";
 
 export interface CabinetData {
@@ -45,7 +48,16 @@ export interface CabinetData {
 
 const fmtNum = (n: number | null) => (n == null ? "" : formatThousands(n));
 
+/** Тексты кабинета на выбранном языке и дата по Алматы в его формате. */
+function useT() {
+  const copy = useCopy();
+  const locale = useLocale();
+  const day = (d: string) => new Date(d).toLocaleDateString(INTL_LOCALE[locale], { timeZone: "Asia/Almaty" });
+  return { copy, t: copy.creator.cabinet, cm: copy.creator.common, locale, day };
+}
+
 export function Cabinet({ data }: { data: CabinetData }) {
+  const { t, day } = useT();
   const router = useRouter();
   const p = data.profile;
   const sub = data.submission;
@@ -63,20 +75,20 @@ export function Cabinet({ data }: { data: CabinetData }) {
           <h1 className="text-3xl font-extrabold tracking-tight">@{p.handle}</h1>
           <p className="mt-1 text-ink-muted">{p.display_name}</p>
         </div>
-        <button type="button" onClick={logout} className="btn-secondary btn-sm">Выйти</button>
+        <button type="button" onClick={logout} className="btn-secondary btn-sm">{t.logout}</button>
       </div>
 
       <StatusBanner data={data} stale={!!stale} />
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-xl font-extrabold">Ваша статистика в AdMatch</h2>
-        <p className="mt-1 text-sm text-ink-muted">Сколько раз бизнесы видели и выбирали ваш профиль</p>
+        <h2 className="text-xl font-extrabold">{t.activityTitle}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t.activitySubtitle}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <Tile label="Показы в подборках" total={data.activity.shown} month={data.activity.shownMonth} />
-          <Tile label="Открыли вашу карточку" total={data.activity.opened} month={data.activity.openedMonth} />
-          <Tile label="Хотят связаться" total={data.activity.contacts} month={data.activity.contactsMonth} />
+          <Tile label={t.shown} total={data.activity.shown} month={data.activity.shownMonth} />
+          <Tile label={t.opened} total={data.activity.opened} month={data.activity.openedMonth} />
+          <Tile label={t.contacts} total={data.activity.contacts} month={data.activity.contactsMonth} />
         </div>
-        {!p.verified && <p className="mt-3 text-sm text-ink-faint">Цифры начнут расти после проверки аналитики.</p>}
+        {!p.verified && <p className="mt-3 text-sm text-ink-faint">{t.notVerifiedNote}</p>}
       </section>
 
       <MyRequests items={data.requests ?? []} />
@@ -85,49 +97,51 @@ export function Cabinet({ data }: { data: CabinetData }) {
       <AvailabilityForm initial={data.availability} today={data.today} />
       <ProfileForm data={data} />
       <PasswordForm />
-      {sub && <p className="text-center text-xs text-ink-faint">Последняя отправка аналитики: {new Date(sub.created_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" })}</p>}
+      {sub && <p className="text-center text-xs text-ink-faint">{t.lastSubmission(day(sub.created_at))}</p>}
     </div>
   );
 }
 
 function Tile({ label, total, month }: { label: string; total: number; month: number }) {
+  const { t } = useT();
   return (
     <div className="rounded-xl bg-page px-4 py-3">
       <p className="text-sm text-ink-muted">{label}</p>
       <p className="mt-1 text-3xl font-extrabold tabular-nums">{total}</p>
-      <p className="text-sm font-semibold text-[#1E6B47]">+{month} в этом месяце</p>
+      <p className="text-sm font-semibold text-[#1E6B47]">{t.thisMonth(month)}</p>
     </div>
   );
 }
 
 function StatusBanner({ data, stale }: { data: CabinetData; stale: boolean }) {
+  const { t: { status: st }, day } = useT();
   const p = data.profile;
   const sub = data.submission;
   let tone = "bg-[#FFF1D6] text-[#8A5A00]";
   let text: React.ReactNode;
   if (sub?.status === "pending") {
-    text = "Аналитика на проверке. Обычно проверяем за 24 часа.";
+    text = st.pending;
   } else if (stale) {
     tone = "bg-accent-soft text-accent-ink";
-    text = `Аналитика обновлялась ${data.statsAgeDays} дн. назад. Пожалуйста, обновите её: раз в месяц, чтобы бизнесы видели свежие цифры.`;
+    text = st.stale(data.statsAgeDays ?? 0);
   } else if (p.verified) {
     tone = "bg-[#DDF3E8] text-[#1E6B47]";
-    text = `Профиль подтверждён и показывается бизнесам. Аналитика проверена ${p.data_checked_at ? new Date(p.data_checked_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" }) : ""}.`;
+    text = st.verified(p.data_checked_at ? day(p.data_checked_at) : "");
   } else if (sub?.status === "rejected") {
     tone = "bg-accent-soft text-accent-ink";
-    text = <>Аналитику не приняли{sub.admin_note ? `: ${sub.admin_note}` : ""}. Исправьте и отправьте ещё раз.</>;
+    text = st.rejected(sub.admin_note ?? "");
   } else {
     text = data.welcome
-      ? "Кабинет создан! Осталось 3 шага: аналитика со скриншотами, цены и свободные даты."
-      : "Заполните аналитику со скриншотами, цены и даты. После проверки вас увидят бизнесы.";
+      ? st.welcome
+      : st.empty;
   }
   return (
     <div className={`rounded-card px-5 py-4 font-semibold ${tone}`} role="status">
       {text}
-      {sub?.status === "rejected" && p.verified && sub.admin_note && <p className="mt-1 text-sm">Последняя отправка не принята: {sub.admin_note}</p>}
+      {sub?.status === "rejected" && p.verified && sub.admin_note && <p className="mt-1 text-sm">{st.lastRejected(sub.admin_note)}</p>}
       {p.verified && p.handle && (
         <p className="mt-2 text-sm font-normal">
-          Ваша страница для бизнесов: <a className="font-semibold underline" href={`/b/${p.handle}`} target="_blank" rel="noopener noreferrer">admatch.me/b/{p.handle}</a>. Её можно поставить в шапку профиля.
+          {st.pageBefore}<a className="font-semibold underline" href={`/b/${p.handle}`} target="_blank" rel="noopener noreferrer">admatch.me/b/{p.handle}</a>{st.pageAfter}
         </p>
       )}
     </div>
@@ -156,6 +170,7 @@ async function compress(file: File): Promise<string> {
 }
 
 function StatsForm({ data }: { data: CabinetData }) {
+  const { t: { stats: t }, cm } = useT();
   const router = useRouter();
   const p = data.profile;
   const pending = data.submission?.status === "pending";
@@ -204,44 +219,44 @@ function StatsForm({ data }: { data: CabinetData }) {
     });
     setBusy(false);
     if (r.ok) {
-      setMsg({ ok: true, text: "Отправили на проверку. Напишем, если что-то не так." });
+      setMsg({ ok: true, text: t.sent });
       setShots([]);
       router.refresh();
-    } else setMsg({ ok: false, text: String(r.data.error ?? "Не получилось отправить") });
+    } else setMsg({ ok: false, text: String(r.data.error ?? cm.sendFailed) });
   }
 
   return (
     <section className="card p-5 sm:p-6" id="stats">
-      <h2 className="text-xl font-extrabold">Аналитика аккаунта</h2>
+      <h2 className="text-xl font-extrabold">{t.title}</h2>
       <p className="mt-1 text-sm text-ink-muted">
-        Впишите цифры из статистики Instagram и приложите скриншоты. Админ сверит их и подтвердит. Обновляйте раз в месяц.
+        {t.subtitle}
       </p>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Подписчики *"><input className="input" inputMode="numeric" value={f.followers} onChange={num("followers")} disabled={pending} /></Field>
-          <Field label="Аудитория из Алматы, % *"><input className="input" inputMode="numeric" value={f.almaty_share_pct} onChange={(e) => setF({ ...f, almaty_share_pct: e.target.value.replace(/\D/g, "").slice(0, 3) })} disabled={pending} /></Field>
-          <Field label="Средние просмотры Reels"><input className="input" inputMode="numeric" value={f.avg_reels_views} onChange={num("avg_reels_views")} disabled={pending} /></Field>
-          <Field label="Охват сторис"><input className="input" inputMode="numeric" value={f.stories_reach} onChange={num("stories_reach")} disabled={pending} /></Field>
-          <Field label="Вовлечённость (ER), %"><input className="input" inputMode="decimal" value={f.er_pct} onChange={(e) => setF({ ...f, er_pct: e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) })} disabled={pending} /></Field>
-          <Field label="Пол аудитории">
+          <Field label={t.followers}><input className="input" inputMode="numeric" value={f.followers} onChange={num("followers")} disabled={pending} /></Field>
+          <Field label={t.almaty}><input className="input" inputMode="numeric" value={f.almaty_share_pct} onChange={(e) => setF({ ...f, almaty_share_pct: e.target.value.replace(/\D/g, "").slice(0, 3) })} disabled={pending} /></Field>
+          <Field label={t.reels}><input className="input" inputMode="numeric" value={f.avg_reels_views} onChange={num("avg_reels_views")} disabled={pending} /></Field>
+          <Field label={t.stories}><input className="input" inputMode="numeric" value={f.stories_reach} onChange={num("stories_reach")} disabled={pending} /></Field>
+          <Field label={t.er}><input className="input" inputMode="decimal" value={f.er_pct} onChange={(e) => setF({ ...f, er_pct: e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) })} disabled={pending} /></Field>
+          <Field label={t.gender}>
             <select className="input" value={f.audience_gender} onChange={(e) => setF({ ...f, audience_gender: e.target.value })} disabled={pending}>
-              <option value="mixed">Смешанная</option>
-              <option value="f">В основном женщины</option>
-              <option value="m">В основном мужчины</option>
+              <option value="mixed">{t.genderOptions.mixed}</option>
+              <option value="f">{t.genderOptions.f}</option>
+              <option value="m">{t.genderOptions.m}</option>
             </select>
           </Field>
-          <Field label="Возраст аудитории от"><input className="input" inputMode="numeric" value={f.audience_age_from} onChange={(e) => setF({ ...f, audience_age_from: e.target.value.replace(/\D/g, "").slice(0, 2) })} disabled={pending} /></Field>
-          <Field label="Возраст аудитории до"><input className="input" inputMode="numeric" value={f.audience_age_to} onChange={(e) => setF({ ...f, audience_age_to: e.target.value.replace(/\D/g, "").slice(0, 2) })} disabled={pending} /></Field>
+          <Field label={t.ageFrom}><input className="input" inputMode="numeric" value={f.audience_age_from} onChange={(e) => setF({ ...f, audience_age_from: e.target.value.replace(/\D/g, "").slice(0, 2) })} disabled={pending} /></Field>
+          <Field label={t.ageTo}><input className="input" inputMode="numeric" value={f.audience_age_to} onChange={(e) => setF({ ...f, audience_age_to: e.target.value.replace(/\D/g, "").slice(0, 2) })} disabled={pending} /></Field>
         </div>
         <div>
-          <span className="field-label">Скриншоты статистики * (до 5)</span>
-          <p className="field-hint mb-2">Профессиональная панель → Статистика: охват, подписчики (города, возраст, пол), просмотры Reels.</p>
+          <span className="field-label">{t.shots}</span>
+          <p className="field-hint mb-2">{t.shotsHint}</p>
           <div className="flex flex-wrap gap-3">
             {shots.map((s, i) => (
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- локальное превью */}
-                <img src={s} alt={`Скриншот ${i + 1}`} className="h-28 w-20 rounded-lg border border-line object-cover" />
-                <button type="button" onClick={() => setShots(shots.filter((_, j) => j !== i))} className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-ink text-xs font-bold text-white" aria-label="Убрать">×</button>
+                <img src={s} alt={t.shotAlt(i + 1)} className="h-28 w-20 rounded-lg border border-line object-cover" />
+                <button type="button" onClick={() => setShots(shots.filter((_, j) => j !== i))} className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-ink text-xs font-bold text-white" aria-label={t.remove}>×</button>
               </div>
             ))}
             {shots.length < 5 && !pending && (
@@ -254,7 +269,7 @@ function StatsForm({ data }: { data: CabinetData }) {
         </div>
         {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy || pending} className="btn-primary w-full sm:w-auto">
-          {pending ? "На проверке" : busy ? "Отправляем…" : "Отправить на проверку"}
+          {pending ? t.pending : busy ? cm.sending : t.submit}
         </button>
       </form>
     </section>
@@ -263,6 +278,7 @@ function StatsForm({ data }: { data: CabinetData }) {
 
 // ─── Цены ─────────────────────────────────────────────────────────────
 function PricesForm({ data }: { data: CabinetData }) {
+  const { copy, t: { prices: t }, cm } = useT();
   const p = data.profile;
   const [vals, setVals] = useState<Record<PriceKey, string>>(
     Object.fromEntries(PRICE_KEYS.map((k) => [k, fmtNum(p[k])])) as Record<PriceKey, string>,
@@ -277,17 +293,17 @@ function PricesForm({ data }: { data: CabinetData }) {
     const body = Object.fromEntries(PRICE_KEYS.map((k) => [k, toInt(vals[k])]));
     const r = await postJson("/api/creator/prices", { ...body, production_included: prod });
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: "Цены сохранены" } : { ok: false, text: String(r.data.error ?? "Не получилось сохранить") });
+    setMsg(r.ok ? { ok: true, text: t.saved } : { ok: false, text: String(r.data.error ?? cm.saveFailed) });
   }
 
   return (
     <section className="card p-5 sm:p-6" id="prices">
-      <h2 className="text-xl font-extrabold">Стоимость рекламы</h2>
-      <p className="mt-1 text-sm text-ink-muted">Цена за один креатив, ₸. Оставьте пустым, если формат не делаете.</p>
+      <h2 className="text-xl font-extrabold">{t.title}</h2>
+      <p className="mt-1 text-sm text-ink-muted">{t.subtitle}</p>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           {PRICE_KEYS.map((k) => (
-            <Field key={k} label={PRICE_LABELS[k]}>
+            <Field key={k} label={copy.priceLabels[k]}>
               <div className="relative">
                 <input
                   className="input pr-10"
@@ -305,20 +321,20 @@ function PricesForm({ data }: { data: CabinetData }) {
         </div>
         <label className="flex items-center gap-3">
           <input type="checkbox" className="h-5 w-5" checked={prod} onChange={(e) => setProd(e.target.checked)} />
-          <span>Съёмка и монтаж входят в цену</span>
+          <span>{t.production}</span>
         </label>
         {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
-        <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить цены"}</button>
+        <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">{busy ? cm.saving : t.submit}</button>
       </form>
     </section>
   );
 }
 
 // ─── Свободные даты ───────────────────────────────────────────────────
-const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
 function AvailabilityForm({ initial, today }: { initial: string[]; today: string }) {
+  const { copy, t: { dates: t }, cm, locale } = useT();
   const [days, setDays] = useState<Set<string>>(new Set(initial));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -338,23 +354,23 @@ function AvailabilityForm({ initial, today }: { initial: string[]; today: string
     setBusy(true);
     const r = await postJson("/api/creator/availability", { days: [...days] });
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: "Даты сохранены. Команда AdMatch получит уведомление." } : { ok: false, text: "Не получилось сохранить" });
+    setMsg(r.ok ? { ok: true, text: t.saved } : { ok: false, text: cm.saveFailed });
   }
 
-  const summary = formatAvailability([...days]);
+  const summary = formatAvailability([...days], locale);
   return (
     <section className="card p-5 sm:p-6" id="dates">
-      <h2 className="text-xl font-extrabold">Свободные даты</h2>
-      <p className="mt-1 text-sm text-ink-muted">Нажмите на дни, когда можете снять рекламу. Мы получим уведомление, если вы их поменяете.</p>
+      <h2 className="text-xl font-extrabold">{t.title}</h2>
+      <p className="mt-1 text-sm text-ink-muted">{t.subtitle}</p>
       <div className="mt-4 grid gap-5 md:grid-cols-3">
         {months.map(({ y, m }) => {
           const first = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
           const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
           return (
             <div key={`${y}-${m}`}>
-              <p className="mb-2 font-bold">{MONTHS[m]} {y}</p>
+              <p className="mb-2 font-bold">{copy.fmt.monthsNom[m]} {y}</p>
               <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink-faint">
-                {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => <span key={d}>{d}</span>)}
+                {copy.fmt.weekdays.map((d) => <span key={d}>{d}</span>)}
               </div>
               <div className="mt-1 grid grid-cols-7 gap-1">
                 {Array.from({ length: first }, (_, i) => <span key={`e${i}`} />)}
@@ -383,15 +399,16 @@ function AvailabilityForm({ initial, today }: { initial: string[]; today: string
           );
         })}
       </div>
-      <p className="mt-4 text-sm"><b>Выбрано:</b> {summary.length ? summary.join("; ") : "пока ничего"}</p>
+      <p className="mt-4 text-sm"><b>{t.selected}</b> {summary.length ? summary.join("; ") : t.none}</p>
       {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
-      <button type="button" onClick={save} disabled={busy} className="btn-primary mt-4 w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить даты"}</button>
+      <button type="button" onClick={save} disabled={busy} className="btn-primary mt-4 w-full sm:w-auto">{busy ? cm.saving : t.submit}</button>
     </section>
   );
 }
 
 // ─── Профиль ──────────────────────────────────────────────────────────
 function ProfileForm({ data }: { data: CabinetData }) {
+  const { t: { profile: t }, cm } = useT();
   const p = data.profile;
   const [f, setF] = useState({ display_name: p.display_name ?? "", niches: p.niches, contact: p.contact ?? "", tiktok_url: p.tiktok_url ?? "", replies_24h: !!p.replies_24h, show_proof: !!p.show_proof });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -402,27 +419,27 @@ function ProfileForm({ data }: { data: CabinetData }) {
     setBusy(true);
     const r = await postJson("/api/creator/profile", f);
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: "Профиль сохранён" } : { ok: false, text: "Проверьте поля" });
+    setMsg(r.ok ? { ok: true, text: t.saved } : { ok: false, text: cm.checkFields });
   }
 
   return (
     <section className="card p-5 sm:p-6" id="profile">
-      <h2 className="text-xl font-extrabold">Профиль</h2>
+      <h2 className="text-xl font-extrabold">{t.title}</h2>
       <form onSubmit={submit} className="mt-4 space-y-4">
-        <Field label="Имя"><input className="input" value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></Field>
+        <Field label={t.name}><input className="input" value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></Field>
         <NichePicker value={f.niches} onChange={(niches) => setF({ ...f, niches })} />
-        <Field label="Телефон или Telegram для связи" hint="Не показываем бизнесам"><input className="input" value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} /></Field>
-        <Field label="TikTok"><input className="input" value={f.tiktok_url} onChange={(e) => setF({ ...f, tiktok_url: e.target.value })} /></Field>
+        <Field label={cm.contactLabel} hint={cm.contactHidden}><input className="input" value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} /></Field>
+        <Field label={t.tiktok}><input className="input" value={f.tiktok_url} onChange={(e) => setF({ ...f, tiktok_url: e.target.value })} /></Field>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-1" checked={f.replies_24h} onChange={(e) => setF({ ...f, replies_24h: e.target.checked })} />
-          <span><b>Беру рекламу и отвечаю на заявки AdMatch за 24 часа.</b> На карточке появится отметка «Отвечает за 24 часа».</span>
+          <span><b>{t.replies}</b>{t.repliesNote}</span>
         </label>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-1" checked={f.show_proof} onChange={(e) => setF({ ...f, show_proof: e.target.checked })} />
-          <span><b>Показывать бизнесам скриншот моей статистики</b> (из последней проверенной отправки). Можно выключить в любой момент.</span>
+          <span><b>{t.proof}</b>{t.proofNote}</span>
         </label>
         {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
-        <button type="submit" disabled={busy} className="btn-secondary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить профиль"}</button>
+        <button type="submit" disabled={busy} className="btn-secondary w-full sm:w-auto">{busy ? cm.saving : t.submit}</button>
       </form>
     </section>
   );
@@ -430,6 +447,7 @@ function ProfileForm({ data }: { data: CabinetData }) {
 
 // ─── Смена пароля ─────────────────────────────────────────────────────
 function PasswordForm() {
+  const { t: { password: t }, cm } = useT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -443,44 +461,41 @@ function PasswordForm() {
       setCurrent("");
       setNext("");
     }
-    setMsg(r.ok ? { ok: true, text: "Пароль изменён. На других устройствах нужно войти заново." } : { ok: false, text: String(r.data.error ?? "Не получилось") });
+    setMsg(r.ok ? { ok: true, text: t.changed } : { ok: false, text: String(r.data.error ?? cm.failed) });
   }
   return (
     <section className="card p-5 sm:p-6" id="password">
-      <h2 className="text-xl font-extrabold">Пароль</h2>
+      <h2 className="text-xl font-extrabold">{t.title}</h2>
       <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="Текущий пароль"><input className="input" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
-        <Field label="Новый пароль" hint="Минимум 8 символов"><input className="input" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
+        <Field label={t.current}><input className="input" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
+        <Field label={t.next} hint={cm.passwordHint}><input className="input" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
         {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold sm:col-span-2 ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
-        <button type="submit" disabled={busy || !current || next.length < 8} className="btn-secondary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сменить пароль"}</button>
+        <button type="submit" disabled={busy || !current || next.length < 8} className="btn-secondary w-full sm:w-auto">{busy ? cm.saving : t.submit}</button>
       </form>
     </section>
   );
 }
 
 // ─── Заявки на блогера ───────────────────────────────────────────────
-const REQ_STATUS: Record<string, string> = {
-  new: "Новая", checking: "Команда уточняет", available: "Вы свободны", unavailable: "Вы заняты",
-  intro_sent: "Познакомили с бизнесом", deal: "Сделка", no_deal: "Без сделки",
-};
 function MyRequests({ items }: { items: NonNullable<CabinetData["requests"]> }) {
+  const { copy, t: { requests: t }, locale, day } = useT();
   return (
     <section className="card p-5 sm:p-6" id="requests">
-      <h2 className="text-xl font-extrabold">Заявки на вас · {items.length}</h2>
-      <p className="mt-1 text-sm text-ink-muted">Бизнесы, которые хотят с вами работать. Контакты передаёт команда AdMatch.</p>
+      <h2 className="text-xl font-extrabold">{t.title(items.length)}</h2>
+      <p className="mt-1 text-sm text-ink-muted">{t.subtitle}</p>
       {items.length === 0 ? (
-        <p className="mt-3 text-sm text-ink-faint">Пока заявок нет. Свежая статистика и цены помогают попасть в подборки.</p>
+        <p className="mt-3 text-sm text-ink-faint">{t.empty}</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {items.map((r) => (
             <li key={r.id} className="rounded-xl border border-line px-4 py-3 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <b>{r.product}</b>
-                <span className="text-ink-faint">{new Date(r.created_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" })}</span>
+                <span className="text-ink-faint">{day(r.created_at)}</span>
               </div>
               <p className="mt-1 text-ink-muted">
-                {r.niches.join(", ")}
-                {r.budget_max ? ` · бюджет до ${r.budget_max.toLocaleString("ru-RU")} ₸` : ""} · <span className="font-semibold text-ink">{REQ_STATUS[r.status] ?? r.status}</span>
+                {r.niches.map((n) => copy.niches[n as Niche] ?? n).join(", ")}
+                {r.budget_max ? t.budgetUpTo(r.budget_max.toLocaleString(INTL_LOCALE[locale])) : ""} · <span className="font-semibold text-ink">{t.status[r.status] ?? r.status}</span>
               </p>
               {(r.status === "new" || r.status === "checking") && <RespondButtons id={r.id} />}
             </li>
@@ -492,6 +507,7 @@ function MyRequests({ items }: { items: NonNullable<CabinetData["requests"]> }) 
 }
 
 function RespondButtons({ id }: { id: string }) {
+  const { t: { requests: t }, cm } = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -500,12 +516,12 @@ function RespondButtons({ id }: { id: string }) {
     const r = await postJson("/api/creator/respond", { id, available });
     setBusy(false);
     if (r.ok) router.refresh();
-    else setMsg(String(r.data.error ?? "Не получилось"));
+    else setMsg(String(r.data.error ?? cm.failed));
   }
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button disabled={busy} onClick={() => send(true)} className="btn-primary btn-sm">Свободен, готов</button>
-      <button disabled={busy} onClick={() => send(false)} className="btn-secondary btn-sm">Занят</button>
+      <button disabled={busy} onClick={() => send(true)} className="btn-primary btn-sm">{t.available}</button>
+      <button disabled={busy} onClick={() => send(false)} className="btn-secondary btn-sm">{t.busy}</button>
       {msg && <span className="text-xs text-ink-muted">{msg}</span>}
     </div>
   );
