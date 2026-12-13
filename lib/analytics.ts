@@ -179,6 +179,11 @@ function flush(useBeacon = false): void {
   if (queue.length) flush(useBeacon);
 }
 
+/** Отправить очередь немедленно (перед перезагрузкой страницы). */
+export function flushNow(): void {
+  flush(true);
+}
+
 function listen(): void {
   if (listening) return;
   listening = true;

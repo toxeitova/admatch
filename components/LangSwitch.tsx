@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { track } from "@/lib/analytics";
+import { flushNow, track } from "@/lib/analytics";
 import { LANGS, LANG_COOKIE, LANG_LABELS, type Lang } from "@/lib/i18n";
 import { useCopy, useLang } from "./LangProvider";
 
@@ -15,6 +15,7 @@ export function LangSwitch() {
     document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.lang = next;
     track("lang_switched", { from: lang, to: next });
+    flushNow();
     setPending(true);
     // даём событию уйти и перезагружаем: так GA4/Метрика тоже получают новый язык
     setTimeout(() => window.location.reload(), 150);

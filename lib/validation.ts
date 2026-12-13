@@ -121,7 +121,16 @@ export const eventPropsSchemas = {
   request_started: z.object({ lang: z.enum(["ru", "kk"]).optional() }).strict(),
   business_cta_click: z.object({ place: z.string().max(40) }).strict(),
   creator_cta_click: z.object({ place: z.string().max(40) }).strict(),
-  creator_signup: z.object({ niches: z.array(z.string().max(50)).max(3), lang: z.enum(["ru", "kk"]).optional() }).strict(),
+  creator_signup: z
+    .object({
+      niches: z.array(z.string().max(50)).max(3),
+      lang: z.enum(["ru", "kk"]).optional(),
+      // источник сохраняется с первого визита (localStorage), чтобы рефералы и каналы не терялись
+      utm_source: z.string().max(200).optional(),
+      utm_medium: z.string().max(200).optional(),
+      utm_campaign: z.string().max(200).optional(),
+    })
+    .strict(),
   referral_share: z.object({ channel: z.enum(["copy", "whatsapp", "telegram"]) }).strict(),
 } satisfies Record<(typeof EVENT_NAMES)[number], z.ZodTypeAny>;
 

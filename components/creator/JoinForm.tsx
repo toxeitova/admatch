@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCopy, useLang } from "@/components/LangProvider";
-import { track } from "@/lib/analytics";
+import { getUtm, track } from "@/lib/analytics";
 import { Field, NichePicker, postJson } from "./ui";
 
 export function JoinForm() {
@@ -25,7 +25,7 @@ export function JoinForm() {
     const r = await postJson("/api/creator/register", f);
     setBusy(false);
     if (r.ok) {
-      track("creator_signup", { niches: f.niches, lang });
+      track("creator_signup", { niches: f.niches, lang, ...getUtm() });
       return router.push("/creator?welcome=1");
     }
     setErrors((r.data.fields as Record<string, string>) ?? {});
