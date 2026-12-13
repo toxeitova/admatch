@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { copy } from "@/lib/copy.ru";
+import { getServerCopy } from "@/lib/locale.server";
 import { getMatchedCreator, getRequestForTeam, insertContactRequest } from "@/lib/data";
 import { json, readJson, serverError } from "@/lib/api";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
@@ -7,6 +7,7 @@ import { admatchDealMessage, directContactMessage, sendTelegram } from "@/lib/te
 import { contactSchema } from "@/lib/validation";
 
 export async function POST(req: Request) {
+  const copy = await getServerCopy();
   let body: unknown;
   try {
     body = await readJson(req);

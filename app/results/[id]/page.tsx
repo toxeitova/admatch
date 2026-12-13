@@ -3,15 +3,17 @@ import { notFound } from "next/navigation";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ResultsView } from "@/components/ResultsView";
-import { copy } from "@/lib/copy.ru";
 import { getResults } from "@/lib/data";
+import { getLocale, getServerCopy } from "@/lib/locale.server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: copy.meta.resultsTitle, robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getServerCopy()).meta.resultsTitle, robots: { index: false, follow: false } };
+}
 
 export default async function ResultsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getResults(id);
+  const data = await getResults(id, await getLocale());
   if (!data) notFound();
 
   return (

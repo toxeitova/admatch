@@ -3,18 +3,19 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { RecentResults } from "@/components/RecentResults";
 import { IconArrowRight, IconBadgeCheck, IconHandshake, IconPin, IconTag } from "@/components/Icons";
-import { copy } from "@/lib/copy.ru";
+import { unstable_cache } from "next/cache";
 import { realCreatorCount } from "@/lib/creatorData";
+import { getServerCopy } from "@/lib/locale.server";
 
-export const revalidate = 300;
+// Страница зависит от языка (cookie), поэтому рендерится на запрос; счётчик блогеров кешируем на 5 минут.
+const cachedCreatorCount = unstable_cache(() => realCreatorCount(), ["real-creator-count"], { revalidate: 300 });
 /** Счётчик показываем, когда реальных блогеров уже достаточно. */
 const COUNTER_MIN = 15;
 
 const WHY_ICONS = [IconBadgeCheck, IconPin, IconTag, IconHandshake];
-const t = copy.home;
-
 export default async function HomePage() {
-  const realCount = await realCreatorCount().catch(() => 0);
+  const [copy, realCount] = await Promise.all([getServerCopy(), cachedCreatorCount().catch(() => 0)]);
+  const t = copy.home;
   return (
     <>
       <Header />
@@ -33,10 +34,10 @@ export default async function HomePage() {
               </Link>
               <p className="text-sm text-ink-faint">{t.ctaNote}</p>
               {realCount >= COUNTER_MIN && (
-                <p className="text-sm font-semibold text-[#1E6B47]">В базе {realCount} проверенных блогеров Алматы</p>
+                <p className="text-sm font-semibold text-[#1E6B47]">{t.counter(realCount)}</p>
               )}
               <Link href="/creator/join" className="btn-secondary mt-2 w-full xs:w-auto">
-                Я блогер — разместить профиль
+                {t.bloggerCta}
               </Link>
             </div>
             <RecentResults className="mt-8 max-w-xl" />

@@ -5,6 +5,8 @@ import { db } from "./supabase.server";
 import { showTestData } from "./env";
 import { buildWhyFits, parseLikedHandles, rankCreators, scoreCreator } from "./matching";
 import { formatAvailability } from "./availability";
+import { getCopy } from "./copy";
+import { DEFAULT_LOCALE, type Locale } from "./i18n";
 import { getAvailabilityFor } from "./creatorData";
 import { PUBLIC_CREATOR_COLUMNS, PUBLIC_REQUEST_COLUMNS, toPublicCreator } from "./publicCreator";
 import { deadlineValue, type RequestData } from "./validation";
@@ -114,7 +116,7 @@ export interface ResultsPayload {
 }
 
 /** Заявка и подборка для страницы результатов. Без contact заявки и блогеров. */
-export async function getResults(id: string): Promise<ResultsPayload | null> {
+export async function getResults(id: string, locale: Locale = DEFAULT_LOCALE): Promise<ResultsPayload | null> {
   if (!isUuid(id)) return null;
   const [reqRes, matchesRes] = await Promise.all([
     db().from("requests").select(`${PUBLIC_REQUEST_COLUMNS},liked_creators`).eq("id", id).maybeSingle(),
@@ -143,11 +145,11 @@ export async function getResults(id: string): Promise<ResultsPayload | null> {
       const b = scoreCreator({ ...creator, consent: true, is_test: false }, matchReq);
       return {
         parts: { niche: Math.round(b.niche), budget: b.budget, audience: b.age + b.gender, almaty: b.almaty, er: b.er },
-        availability: formatAvailability(avail.get(creator.id) ?? []),
+        availability: formatAvailability(avail.get(creator.id) ?? [], locale),
         trust: trust.get(creator.id),
         rank: m.rank,
         score: m.score,
-        whyFits: buildWhyFits({ ...creator, consent: true, is_test: false }, matchReq),
+        whyFits: buildWhyFits({ ...creator, consent: true, is_test: false }, matchReq, getCopy(locale)),
         creator,
       };
     });

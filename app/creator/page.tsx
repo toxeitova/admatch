@@ -4,11 +4,14 @@ import { Cabinet, type CabinetData } from "@/components/creator/Cabinet";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { getCreatorId } from "@/lib/creatorSession";
+import { getServerCopy } from "@/lib/locale.server";
 import { todayIsoAlmaty } from "@/lib/availability";
 import { creatorActivity, creatorRequests, getAvailability, getProfile, latestSubmission, statsAgeDays } from "@/lib/creatorData";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Кабинет блогера — AdMatch", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getServerCopy()).creator.meta.cabinet, robots: { index: false, follow: false } };
+}
 
 export default async function CreatorPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const creatorId = await getCreatorId();

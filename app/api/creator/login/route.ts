@@ -2,10 +2,12 @@ import { json, readJson, serverError } from "@/lib/api";
 import { setCreatorSession, verifyPassword } from "@/lib/auth";
 import { findAccountByEmail, touchLogin } from "@/lib/creatorData";
 import { loginSchema } from "@/lib/creatorValidation";
+import { getServerCopy } from "@/lib/locale.server";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
 import { recordFailure, tooManyFailures } from "@/lib/throttle";
 
 export async function POST(req: Request) {
+  const e = (await getServerCopy()).creator.errors;
   let body: unknown;
   try {
     body = await readJson(req);
@@ -13,20 +15,20 @@ export async function POST(req: Request) {
     return json({ error: "bad_request" }, 400);
   }
   const parsed = loginSchema.safeParse(body);
-  if (!parsed.success) return json({ error: "Проверьте email и пароль" }, 400);
+  if (!parsed.success) return json({ error: e.loginInvalid }, 400);
   if (!rateLimit(`creator-login:${clientIp(req.headers)}`, 20, 15 * 60 * 1000)) {
-    return json({ error: "Слишком много попыток. Попробуйте через 15 минут." }, 429);
+    return json({ error: e.tooManyAttempts15 }, 429);
   }
   const ip = clientIp(req.headers);
   const keys = [`creator-email:${parsed.data.email}`, `creator-ip:${ip}`];
   try {
     if ((await tooManyFailures(keys[0], 8, 15)) || (await tooManyFailures(keys[1], 30, 15))) {
-      return json({ error: "Слишком много неудачных попыток. Попробуйте через 15 минут." }, 429);
+      return json({ error: e.tooManyFailures15 }, 429);
     }
     const acc = await findAccountByEmail(parsed.data.email);
     if (!acc || !verifyPassword(parsed.data.password, acc.password_hash)) {
       await Promise.all(keys.map(recordFailure));
-      return json({ error: "Неверный email или пароль" }, 401);
+      return json({ error: e.wrongCredentials }, 401);
     }
     await setCreatorSession(acc.creator_id, acc.password_hash);
     await touchLogin(acc.creator_id);

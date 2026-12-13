@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import { copy } from "@/lib/copy.ru";
+import { useCopy } from "./LocaleProvider";
 
 export function Logo() {
+  const copy = useCopy();
   return (
     <Link href="/" className="inline-flex items-baseline text-xl font-extrabold tracking-tight text-ink" aria-label={copy.brand}>
       AdMatch

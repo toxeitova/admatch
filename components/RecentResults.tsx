@@ -4,9 +4,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getRecentResults, type RecentResult } from "@/lib/analytics";
-import { copy } from "@/lib/copy.ru";
+import { INTL_LOCALE } from "@/lib/i18n";
+import { useCopy, useLocale } from "./LocaleProvider";
 
 export function RecentResults({ exclude, className = "" }: { exclude?: string; className?: string }) {
+  const copy = useCopy();
+  const locale = useLocale();
   const [items, setItems] = useState<RecentResult[]>([]);
   useEffect(() => setItems(getRecentResults().filter((r) => r.id !== exclude)), [exclude]);
   if (items.length === 0) return null;
@@ -19,7 +22,7 @@ export function RecentResults({ exclude, className = "" }: { exclude?: string; c
             <Link href={`/results/${r.id}`} className="min-w-0 truncate font-semibold text-accent-ink hover:underline">
               {r.product}
             </Link>
-            <span className="shrink-0 text-sm text-ink-faint">{new Date(r.at).toLocaleDateString("ru-RU")}</span>
+            <span className="shrink-0 text-sm text-ink-faint">{new Date(r.at).toLocaleDateString(INTL_LOCALE[locale])}</span>
           </li>
         ))}
       </ul>

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { copy } from "./copy.ru";
+import { getServerCopy } from "./locale.server";
 
 export const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-export const serverError = (e: unknown, where: string) => {
+export const serverError = async (e: unknown, where: string) => {
   console.error(`[api] ${where}:`, e);
-  return json({ error: copy.errors.server }, 500);
+  return json({ error: (await getServerCopy()).errors.server }, 500);
 };
 
 /** Тело запроса как JSON; поддерживает text/plain от navigator.sendBeacon. */

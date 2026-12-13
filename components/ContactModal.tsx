@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getContactOrder, track } from "@/lib/analytics";
 import { parseContact } from "@/lib/contact";
-import { copy } from "@/lib/copy.ru";
+import { INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { useCopy, useLocale } from "./LocaleProvider";
 import { IconCheck, IconClose, IconCopy } from "./Icons";
-
-const m = copy.modal;
-const cf = copy.confirm;
 
 type Choice = "admatch" | "direct";
 type Step =
@@ -33,6 +31,10 @@ export function ContactModal({
   businessContact: string;
   onClose: () => void;
 }) {
+  const copy = useCopy();
+  const locale = useLocale();
+  const m = copy.modal;
+  const cf = copy.confirm;
   const [step, setStep] = useState<Step>({ kind: "choose", sending: null, error: false });
   const [order] = useState(getContactOrder);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -175,9 +177,9 @@ export function ContactModal({
             </h2>
             <p className="mt-3 leading-relaxed">{cf.admatch.text(target.handle, businessContact)}</p>
             <ol className="mx-auto mt-4 max-w-sm space-y-2 text-left text-sm">
-              <li><b>Сейчас:</b> пишем @{target.handle} и проверяем, свободен ли он.</li>
-              <li><b>До {replyBy()}:</b> ответим вам{businessContact ? ` в ${businessContact}` : ""}.</li>
-              <li><b>Если @{target.handle} занят:</b> предложим похожего блогера.</li>
+              <li><b>{cf.admatch.nowLabel}</b> {cf.admatch.now(target.handle)}</li>
+              <li><b>{cf.admatch.byLabel(replyBy(locale))}</b> {cf.admatch.by(businessContact)}</li>
+              <li><b>{cf.admatch.busyLabel(target.handle)}</b> {cf.admatch.busy}</li>
             </ol>
             <p className="mt-3 text-ink-muted">{cf.admatch.commission}</p>
             <button type="button" onClick={onClose} className="btn-secondary mt-6 w-full xs:w-auto">
@@ -205,6 +207,8 @@ function DirectContact({
   titleId: string;
   onClose: () => void;
 }) {
+  const copy = useCopy();
+  const cf = copy.confirm;
   const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
   const info = parseContact(contact);
 
@@ -255,6 +259,6 @@ function DirectContact({
 }
 
 /** Время ответа: через 24 часа, по Алматы. */
-function replyBy(): string {
-  return new Date(Date.now() + 24 * 3600 * 1000).toLocaleString("ru-RU", { timeZone: "Asia/Almaty", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+function replyBy(locale: Locale): string {
+  return new Date(Date.now() + 24 * 3600 * 1000).toLocaleString(INTL_LOCALE[locale], { timeZone: "Asia/Almaty", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 }

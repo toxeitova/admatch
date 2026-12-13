@@ -1,16 +1,16 @@
 "use client";
 
 import { useId, useState } from "react";
-import { copy } from "@/lib/copy.ru";
+import { useCopy, useLocale } from "./LocaleProvider";
+import type { Copy } from "@/lib/copy";
+import type { Niche } from "@/lib/niches";
 import { formatCount, formatDate, formatPct, formatPrice } from "@/lib/format";
-import { FORMAT_LABELS } from "@/lib/matching";
 import type { Format } from "@/lib/niches";
 import type { PublicMatch } from "@/lib/types";
-import { PRICE_KEYS, PRICE_LABELS } from "@/lib/creatorValidation";
+import { PRICE_KEYS } from "@/lib/creatorValidation";
 import { safeHttpUrl } from "@/lib/url";
 import { IconBadgeCheck, IconChevron, IconExternal } from "./Icons";
 
-const c = copy.card;
 const PRICE_FIELDS: Array<[Format, "price_reels" | "price_stories" | "price_post" | "price_tiktok"]> = [
   ["reels", "price_reels"],
   ["stories", "price_stories"],
@@ -32,6 +32,7 @@ function colorFor(handle: string) {
 }
 
 export function Avatar({ handle, url, size = 56 }: { handle: string; url: string | null; size?: number }) {
+  const c = useCopy().card;
   if (url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- внешние аватары из Supabase Storage/соцсетей
@@ -67,7 +68,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-const orDash = <T,>(v: T | null | undefined, fmt: (v: T) => string) => (v == null ? c.noData : fmt(v));
+const orDash = <T,>(c: Copy["card"], v: T | null | undefined, fmt: (v: T) => string) => (v == null ? c.noData : fmt(v));
 
 export function CreatorCard({
   match,
@@ -78,6 +79,11 @@ export function CreatorCard({
   onOpen: () => void;
   onContact: () => void;
 }) {
+  const copy = useCopy();
+  const locale = useLocale();
+  const c = copy.card;
+  const count = (v: number) => formatCount(v, locale);
+  const date = (v: string) => formatDate(v, locale);
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const { creator: cr, score, whyFits, parts } = match;
@@ -114,27 +120,27 @@ export function CreatorCard({
       </div>
 
       {/* Ниши */}
-      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Ниши">
+      <ul className="mt-4 flex flex-wrap gap-2" aria-label={c.nichesAria}>
         {cr.niches.map((n) => (
           <li key={n} className="chip">
-            {n}
+            {copy.niches[n as Niche] ?? n}
           </li>
         ))}
       </ul>
 
       {/* Цифры */}
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Metric label={c.followers} value={orDash(cr.followers, formatCount)} />
-        <Metric label={c.almaty} value={orDash(cr.almaty_share_pct, formatPct)} />
-        <Metric label={c.reelsViews} value={orDash(cr.avg_reels_views, formatCount)} />
-        <Metric label={c.er} value={orDash(cr.er_pct, formatPct)} />
+        <Metric label={c.followers} value={orDash(c, cr.followers, count)} />
+        <Metric label={c.almaty} value={orDash(c, cr.almaty_share_pct, formatPct)} />
+        <Metric label={c.reelsViews} value={orDash(c, cr.avg_reels_views, count)} />
+        <Metric label={c.er} value={orDash(c, cr.er_pct, formatPct)} />
       </dl>
 
       {/* A8, Версия B: дата проверки статистики видна сразу (замечание T5), а не только в «Подробнее» */}
       {cr.data_checked_at && (
         <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#1E6B47]">
           <IconBadgeCheck />
-          {c.verified(formatDate(cr.data_checked_at))}
+          {c.verified(date(cr.data_checked_at))}
         </p>
       )}
 
@@ -145,12 +151,12 @@ export function CreatorCard({
           <ul className="mt-1.5 space-y-1">
             {detailed.map((k) => (
               <li key={k} className="font-semibold tabular-nums">
-                {c.priceLine(PRICE_LABELS[k], formatPrice(cr[k]!))}
+                {c.priceLine(copy.priceLabels[k], formatPrice(cr[k]!))}
               </li>
             ))}
             {prices.map(([fmt, field]) => (
               <li key={fmt} className="font-semibold tabular-nums">
-                {c.priceLine(FORMAT_LABELS[fmt], formatPrice(cr[field]!))}
+                {c.priceLine(copy.formats[fmt], formatPrice(cr[field]!))}
               </li>
             ))}
           </ul>
@@ -173,21 +179,21 @@ export function CreatorCard({
       {/* Доверие: 24 часа, скриншот статистики, отзывы после сделок */}
       {match.trust && (match.trust.replies24h || match.trust.proof || match.trust.rating) && (
         <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-          {match.trust.replies24h && <span className="rounded-full bg-[#DDF3E8] px-3 py-1 font-semibold text-[#1E6B47]">Отвечает за 24 часа</span>}
+          {match.trust.replies24h && <span className="rounded-full bg-[#DDF3E8] px-3 py-1 font-semibold text-[#1E6B47]">{c.replies24h}</span>}
           {match.trust.rating && (
             <span className="rounded-full bg-[#FFF4D6] px-3 py-1 font-semibold text-[#7A5200]">
-              ★ {match.trust.rating.avg.toFixed(1)} · {match.trust.rating.count} {match.trust.rating.count === 1 ? "отзыв" : match.trust.rating.count < 5 ? "отзыва" : "отзывов"}
+              ★ {match.trust.rating.avg.toFixed(1)} · {c.reviews(match.trust.rating.count)}
             </span>
           )}
           {match.trust.proof && (
             <a href={`/api/proof/${cr.id}`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line px-3 py-1 font-semibold underline-offset-2 hover:underline">
-              Скриншот статистики
+              {c.proof}
             </a>
           )}
         </div>
       )}
       {match.trust?.rating?.last && (
-        <p className="mt-2 text-sm italic text-ink-muted">«{match.trust.rating.last}» <span className="not-italic text-ink-faint">со слов бизнеса после сделки</span></p>
+        <p className="mt-2 text-sm italic text-ink-muted">«{match.trust.rating.last}» <span className="not-italic text-ink-faint">{c.reviewSource}</span></p>
       )}
 
       {/* Почему подходит */}
@@ -243,7 +249,7 @@ export function CreatorCard({
             )}
             <div>
               <dt className="text-sm font-bold text-ink-muted">{c.storiesReach}</dt>
-              <dd className="mt-0.5 font-semibold tabular-nums">{orDash(cr.stories_reach, formatCount)}</dd>
+              <dd className="mt-0.5 font-semibold tabular-nums">{orDash(c, cr.stories_reach, count)}</dd>
             </div>
           </dl>
 
@@ -253,7 +259,7 @@ export function CreatorCard({
             {safeHttpUrl(cr.tiktok_url) && <ExtLink href={safeHttpUrl(cr.tiktok_url)!}>{c.tiktok}</ExtLink>}
           </div>
 
-          {cr.last_post_at && <p className="text-sm text-ink-muted">{c.active(formatDate(cr.last_post_at))}</p>}
+          {cr.last_post_at && <p className="text-sm text-ink-muted">{c.active(date(cr.last_post_at))}</p>}
         </div>
       )}
 
@@ -285,6 +291,7 @@ export function fitColors(score: number): { backgroundColor: string; color: stri
 }
 
 function FitBadge({ score, className }: { score: number; className: string }) {
+  const c = useCopy().card;
   return (
     // A8, Версия B: зелёный бейдж вместо красного (замечание T2: красный читается как «плохо»)
     <span

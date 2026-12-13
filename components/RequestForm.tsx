@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSessionId, getUtm, loadDraft, saveDraft, saveRequestContact, track } from "@/lib/analytics";
-import { copy } from "@/lib/copy.ru";
 import { formatThousands, parseAmount } from "@/lib/format";
-import { CITIES, DEADLINES, FORMATS, GENDERS, GOALS, NICHES, type Format } from "@/lib/niches";
-import { fieldErrors, requestSchema } from "@/lib/validation";
+import { CITIES, DEADLINES, FORMATS, GENDERS, GOALS, NICHES, type Format, type Niche } from "@/lib/niches";
+import { buildRequestSchema, fieldErrors } from "@/lib/validation";
 import { suggestNiches } from "@/lib/nicheSuggest";
+import { useCopy } from "./LocaleProvider";
 
-const f = copy.form;
 const MAX_NICHES = 3;
 
 export interface FormState {
@@ -92,6 +91,10 @@ function todayIso() {
 
 export function RequestForm() {
   const router = useRouter();
+  const copy = useCopy();
+  const f = copy.form;
+  const requestSchema = useMemo(() => buildRequestSchema(copy.errors), [copy]);
+  const nicheLabel = (n: string) => copy.niches[n as Niche] ?? n;
   const [state, setState] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -238,7 +241,7 @@ export function RequestForm() {
           >
             {CITIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {copy.cities[c] ?? c}
               </option>
             ))}
           </select>
@@ -267,7 +270,7 @@ export function RequestForm() {
                   onClick={() => toggleNiche(n)}
                   className="rounded-full border border-[#1E6B47] bg-white px-3 py-1 text-sm font-bold text-[#1E6B47] hover:bg-[#1E6B47] hover:text-white"
                 >
-                  + {n}
+                  + {nicheLabel(n)}
                 </button>
               ))}
             </div>
@@ -287,7 +290,7 @@ export function RequestForm() {
                 className={chipClass(selected)}
               >
                 {selected && <CheckMark />}
-                {n}
+                {nicheLabel(n)}
               </button>
             );
           })}
@@ -574,7 +577,8 @@ export function RequestForm() {
             {f.consent.before}
             <Link href="/terms" target="_blank" className="font-semibold text-accent-ink underline underline-offset-2">
               {f.consent.link}
-            </Link>{" "}
+            </Link>
+            {f.consent.after}{" "}
             <Req />
           </span>
         </label>
@@ -616,6 +620,7 @@ function CheckMark() {
 }
 
 function Req() {
+  const f = useCopy().form;
   return (
     <span className="text-accent-ink" aria-label={f.required}>
       *
@@ -624,6 +629,7 @@ function Req() {
 }
 
 function Opt() {
+  const f = useCopy().form;
   return <span className="text-sm font-medium text-ink-faint">({f.optional})</span>;
 }
 
@@ -681,6 +687,7 @@ const B_STEP = 5_000;
 const B_DEFAULT: [number, number] = [30_000, 100_000];
 
 function BudgetSlider(props: { min: string; max: string; onChange: (lo: string, hi: string) => void }) {
+  const f = useCopy().form;
   const clamp = (n: number) => Math.min(B_MAX, Math.max(B_MIN, n));
   const lo = clamp(parseAmount(props.min) ?? B_DEFAULT[0]);
   const hi = clamp(parseAmount(props.max) ?? B_DEFAULT[1]);
