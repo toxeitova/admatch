@@ -142,7 +142,7 @@ export function CopyButton({ text, label = "Копировать" }: { text: str
   return (
     <button
       type="button"
-      className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold hover:bg-[#F5F2EE]"
+      className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold hover:bg-warm"
       onClick={async (e) => {
         e.stopPropagation();
         try {

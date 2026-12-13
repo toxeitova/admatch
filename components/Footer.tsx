@@ -13,7 +13,7 @@ export function Footer() {
           href={supportWhatsAppUrl(copy.support.whatsapp, copy.support.message)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 font-semibold text-[#1E6B47] underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-2 font-semibold text-ok underline-offset-4 hover:underline"
         >
           💬 {copy.footer.support}
         </a>

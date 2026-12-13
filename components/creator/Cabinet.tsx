@@ -98,7 +98,7 @@ function Tile({ label, total, month }: { label: string; total: number; month: nu
     <div className="rounded-xl bg-page px-4 py-3">
       <p className="text-sm text-ink-muted">{label}</p>
       <p className="mt-1 text-3xl font-extrabold tabular-nums">{total}</p>
-      <p className="text-sm font-semibold text-[#1E6B47]">+{month} в этом месяце</p>
+      <p className="text-sm font-semibold text-ok">+{month} в этом месяце</p>
     </div>
   );
 }
@@ -114,7 +114,7 @@ function StatusBanner({ data, stale }: { data: CabinetData; stale: boolean }) {
     tone = "bg-accent-soft text-accent-ink";
     text = `Аналитика обновлялась ${data.statsAgeDays} дн. назад. Пожалуйста, обновите её: раз в месяц, чтобы бизнесы видели свежие цифры.`;
   } else if (p.verified) {
-    tone = "bg-[#DDF3E8] text-[#1E6B47]";
+    tone = "bg-ok-soft text-ok";
     text = `Профиль подтверждён и показывается бизнесам. Аналитика проверена ${p.data_checked_at ? new Date(p.data_checked_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" }) : ""}.`;
   } else if (sub?.status === "rejected") {
     tone = "bg-accent-soft text-accent-ink";
@@ -244,7 +244,7 @@ function StatsForm({ data }: { data: CabinetData }) {
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- локальное превью */}
                 <img src={s} alt={`Скриншот ${i + 1}`} className="h-28 w-20 rounded-lg border border-line object-cover" />
-                <button type="button" onClick={() => setShots(shots.filter((_, j) => j !== i))} className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-ink text-xs font-bold text-white" aria-label="Убрать">×</button>
+                <button type="button" onClick={() => setShots(shots.filter((_, j) => j !== i))} className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-inverse text-xs font-bold text-inverse-ink" aria-label="Убрать">×</button>
               </div>
             ))}
             {shots.length < 5 && !pending && (
@@ -255,7 +255,7 @@ function StatsForm({ data }: { data: CabinetData }) {
             )}
           </div>
         </div>
-        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy || pending} className="btn-primary w-full sm:w-auto">
           {pending ? "На проверке" : busy ? "Отправляем…" : "Отправить на проверку"}
         </button>
@@ -310,7 +310,7 @@ function PricesForm({ data }: { data: CabinetData }) {
           <input type="checkbox" className="h-5 w-5" checked={prod} onChange={(e) => setProd(e.target.checked)} />
           <span>Съёмка и монтаж входят в цену</span>
         </label>
-        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить цены"}</button>
       </form>
     </section>
@@ -374,7 +374,7 @@ function AvailabilityForm({ initial, today }: { initial: string[]; today: string
                       aria-label={d}
                       onClick={() => toggle(d)}
                       className={`h-9 rounded-lg text-sm font-semibold tabular-nums transition-colors disabled:opacity-25 ${
-                        on ? "bg-[#2E9D6A] text-white" : "bg-page text-ink hover:bg-line"
+                        on ? "bg-ok-strong text-white" : "bg-page text-ink hover:bg-line"
                       }`}
                     >
                       {i + 1}
@@ -387,7 +387,7 @@ function AvailabilityForm({ initial, today }: { initial: string[]; today: string
         })}
       </div>
       <p className="mt-4 text-sm"><b>Выбрано:</b> {summary.length ? summary.join("; ") : "пока ничего"}</p>
-      {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
+      {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
       <button type="button" onClick={save} disabled={busy} className="btn-primary mt-4 w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить даты"}</button>
     </section>
   );
@@ -424,7 +424,7 @@ function ProfileForm({ data }: { data: CabinetData }) {
           <input type="checkbox" className="mt-1" checked={f.show_proof} onChange={(e) => setF({ ...f, show_proof: e.target.checked })} />
           <span><b>Показывать бизнесам скриншот моей статистики</b> (из последней проверенной отправки). Можно выключить в любой момент.</span>
         </label>
-        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold ${msg.ok ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy} className="btn-secondary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сохранить профиль"}</button>
       </form>
     </section>
@@ -454,7 +454,7 @@ function PasswordForm() {
       <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label="Текущий пароль"><input className="input" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></Field>
         <Field label="Новый пароль" hint="Минимум 8 символов"><input className="input" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
-        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold sm:col-span-2 ${msg.ok ? "bg-[#DDF3E8] text-[#1E6B47]" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`rounded-xl px-4 py-3 text-sm font-semibold sm:col-span-2 ${msg.ok ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent-ink"}`}>{msg.text}</p>}
         <button type="submit" disabled={busy || !current || next.length < 8} className="btn-secondary w-full sm:w-auto">{busy ? "Сохраняем…" : "Сменить пароль"}</button>
       </form>
     </section>

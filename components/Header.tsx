@@ -4,6 +4,7 @@ import { useCopy } from "./LangProvider";
 import { supportWhatsAppUrl } from "@/lib/env";
 import { track } from "@/lib/analytics";
 import { LangSwitch } from "./LangSwitch";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { Logo } from "./Logo";
 
 export function Header({ showCta = true }: { showCta?: boolean }) {
@@ -16,16 +17,20 @@ export function Header({ showCta = true }: { showCta?: boolean }) {
           <Link href="/#how" className="hidden text-sm font-semibold text-ink-muted hover:text-ink md:inline">
             {copy.nav.how}
           </Link>
-          <Link href="/creator/join" onClick={() => track("creator_cta_click", { place: "header" })} className="hidden text-sm font-semibold text-ink-muted hover:text-ink sm:inline">
+          <Link href="/bloggers" className="hidden text-sm font-semibold text-ink-muted hover:text-ink sm:inline">
+            {copy.nav.catalog}
+          </Link>
+          <Link href="/creator/join" onClick={() => track("creator_cta_click", { place: "header" })} className="hidden text-sm font-semibold text-ink-muted hover:text-ink lg:inline">
             {copy.nav.creators}
           </Link>
           <LangSwitch />
+          <ThemeSwitch />
           <a
             href={supportWhatsAppUrl(copy.support.whatsapp, copy.support.message)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={copy.footer.support}
-            className="inline-flex h-10 items-center rounded-full border border-line bg-white px-3 text-sm font-semibold text-ink-muted hover:text-ink"
+            className="inline-flex h-10 items-center rounded-full border border-line bg-surface px-3 text-sm font-semibold text-ink-muted hover:text-ink"
           >
             <span aria-hidden="true">💬</span>
             <span className="ml-1.5 hidden sm:inline">{copy.support.nav}</span>

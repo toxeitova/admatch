@@ -120,6 +120,20 @@ export function RequestForm() {
 
   const [showMore, setShowMore] = useState(false);
 
+  // Из каталога: «Хочу этого блогера» → ?like=handle&niche=…
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const like = (p.get("like") ?? "").replace(/[^a-z0-9._]/gi, "").slice(0, 30);
+    const niche = p.get("niche") ?? "";
+    if (!like && !niche) return;
+    setState((s) => ({
+      ...s,
+      niches: (NICHES as readonly string[]).includes(niche) && !s.niches.includes(niche) ? [...s.niches, niche] : s.niches,
+      liked_creators: like && !s.liked_creators ? `@${like}` : s.liked_creators,
+    }));
+    if (like) setShowMore(true);
+  }, []);
+
   const markStarted = () => {
     if (startedAt.current === null) {
       startedAt.current = Date.now();
@@ -281,14 +295,14 @@ export function RequestForm() {
           const sug = suggestNiches(state.product).filter((n) => !state.niches.includes(n));
           if (sug.length === 0 || state.niches.length >= MAX_NICHES) return null;
           return (
-            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#DDF3E8] px-3 py-2" aria-live="polite">
-              <span className="text-sm font-semibold text-[#1E6B47]">{f.niches.suggest}</span>
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-ok-soft px-3 py-2" aria-live="polite">
+              <span className="text-sm font-semibold text-ok">{f.niches.suggest}</span>
               {sug.map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => toggleNiche(n)}
-                  className="rounded-full border border-[#1E6B47] bg-white px-3 py-1 text-sm font-bold text-[#1E6B47] hover:bg-[#1E6B47] hover:text-white"
+                  className="rounded-full border border-ok bg-surface px-3 py-1 text-sm font-bold text-ok hover:bg-ok-strong hover:text-white"
                 >
                   + {nicheLabel(n, copy)}
                 </button>
@@ -434,7 +448,7 @@ export function RequestForm() {
         <legend className="field-label">
           {f.gender.label}
         </legend>
-        <div className="grid grid-cols-3 gap-1 rounded-card bg-white p-1 shadow-soft" role="radiogroup">
+        <div className="grid grid-cols-3 gap-1 rounded-card bg-surface p-1 shadow-soft" role="radiogroup">
           {GENDERS.map((g) => (
             <label key={g} className="relative">
               <input
@@ -446,7 +460,7 @@ export function RequestForm() {
                 className="peer sr-only"
                 aria-describedby={describedBy("gender")}
               />
-              <span className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl px-2 text-center text-sm font-bold text-ink-muted transition-colors peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong">
+              <span className="flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl px-2 text-center text-sm font-bold text-ink-muted transition-colors peer-checked:bg-inverse peer-checked:text-inverse-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong">
                 {f.gender.options[g]}
               </span>
             </label>
@@ -662,8 +676,8 @@ function chipClass(selected: boolean) {
     "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
     "disabled:cursor-not-allowed disabled:opacity-40",
     selected
-      ? "border-ink bg-ink text-white"
-      : "border-line bg-white text-ink hover:border-ink/40",
+      ? "border-ink bg-inverse text-inverse-ink"
+      : "border-line bg-surface text-ink hover:border-ink/40",
   ].join(" ");
 }
 
@@ -854,10 +868,10 @@ function RadioCard(props: {
         className="peer sr-only"
         aria-describedby={props.describedBy}
       />
-      <span className="flex min-h-[52px] items-center gap-3 rounded-card border-2 border-line bg-white px-4 py-3 font-semibold text-ink transition-colors peer-checked:border-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong peer-focus-visible:ring-offset-2">
+      <span className="flex min-h-[52px] items-center gap-3 rounded-card border-2 border-line bg-surface px-4 py-3 font-semibold text-ink transition-colors peer-checked:border-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent-strong peer-focus-visible:ring-offset-2">
         <i
           aria-hidden
-          className={`h-5 w-5 shrink-0 rounded-full bg-white transition-all ${
+          className={`h-5 w-5 shrink-0 rounded-full bg-surface transition-all ${
             props.checked ? "border-[6px] border-ink" : "border-2 border-ink-faint"
           }`}
         />

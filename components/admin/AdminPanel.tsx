@@ -27,7 +27,7 @@ const STATUS_COLOR: Record<ContactStatus, string> = {
   checking: "bg-[#FFF2D6] text-[#8A5A00]",
   available: "bg-[#E6F0FF] text-[#1D4E9A]",
   intro_sent: "bg-[#EEE8FF] text-[#5B3BB0]",
-  deal: "bg-[#DFF3E7] text-[#1E6B47]",
+  deal: "bg-[#DFF3E7] text-ok",
   unavailable: "bg-[#F1F1F1] text-[#666]",
   no_deal: "bg-[#F1F1F1] text-[#666]",
 };
@@ -160,7 +160,7 @@ export function AdminPanel(props: {
             <button
               key={t.id}
               onClick={() => go(t.id)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors ${tab === t.id ? "bg-[#1F2A44] text-white" : "bg-white text-ink hover:bg-[#F0ECE6]"}`}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors ${tab === t.id ? "bg-[#1F2A44] text-white" : "bg-surface text-ink hover:bg-warm"}`}
             >
               {t.label}
               {badge > 0 && <span className="ml-1.5 rounded-full bg-[#C2412D] px-1.5 text-xs text-white">{badge}</span>}
@@ -224,7 +224,7 @@ function Overview({ requests, pending, stale, onOpen, go }: { requests: AdminBus
           <ul className="mt-3 space-y-2 text-sm">
             {late.map((c) => (
               <li key={c.id}>
-                <button onClick={() => onOpen(c.r.id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-[#F5F2EE]">
+                <button onClick={() => onOpen(c.r.id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-warm">
                   <span>
                     <b className={hoursAgo(c.created_at) > 24 ? "text-[#A3321F]" : ""}>Ответить: {bizName(c.r)}</b> → @{c.creator_handle}
                   </span>
@@ -234,7 +234,7 @@ function Overview({ requests, pending, stale, onOpen, go }: { requests: AdminBus
             ))}
             {follow.map((r) => (
               <li key={r.id}>
-                <button onClick={() => onOpen(r.id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-[#F5F2EE]">
+                <button onClick={() => onOpen(r.id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-warm">
                   <span><b>Связаться: {bizName(r)}</b>{r.crm_owner ? ` · ${r.crm_owner}` : ""}</span>
                   <span className={`whitespace-nowrap text-xs ${r.follow_up_at! < today ? "font-bold text-[#A3321F]" : "text-ink-faint"}`}>{r.follow_up_at === today ? "сегодня" : `просрочено с ${r.follow_up_at}`}</span>
                 </button>
@@ -242,7 +242,7 @@ function Overview({ requests, pending, stale, onOpen, go }: { requests: AdminBus
             ))}
             {noReq.map((r) => (
               <li key={r.id}>
-                <button onClick={() => onOpen(r.id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-[#F5F2EE]">
+                <button onClick={() => onOpen(r.id)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-warm">
                   <span>Помочь выбрать: {bizName(r)} <span className="text-ink-faint">(смотрел подборку, оставил контакт)</span></span>
                   <span className="whitespace-nowrap text-xs text-ink-faint">{ago(r.created_at)}</span>
                 </button>
@@ -250,12 +250,12 @@ function Overview({ requests, pending, stale, onOpen, go }: { requests: AdminBus
             ))}
             {pending.length > 0 && (
               <li>
-                <button onClick={() => go("review")} className="w-full rounded-lg px-3 py-2 text-left hover:bg-[#F5F2EE]"><b>Проверить статистику блогеров: {pending.length}</b></button>
+                <button onClick={() => go("review")} className="w-full rounded-lg px-3 py-2 text-left hover:bg-warm"><b>Проверить статистику блогеров: {pending.length}</b></button>
               </li>
             )}
             {stale.length > 0 && (
               <li>
-                <button onClick={() => go("review")} className="w-full rounded-lg px-3 py-2 text-left hover:bg-[#F5F2EE]">Попросить обновить статистику: {stale.length}</button>
+                <button onClick={() => go("review")} className="w-full rounded-lg px-3 py-2 text-left hover:bg-warm">Попросить обновить статистику: {stale.length}</button>
               </li>
             )}
             {!late.length && !follow.length && !noReq.length && !pending.length && !stale.length && <li className="px-3 text-ink-muted">Всё сделано 🎉</li>}
@@ -312,7 +312,7 @@ function Deals({ requests, onOpen }: { requests: AdminBusinessRequest[]; onOpen:
             const list = cards.filter(({ c }) => c.status === s).sort((a, b) => a.c.created_at.localeCompare(b.c.created_at));
             const sum = list.reduce((a, { c }) => a + (c.deal_amount ?? 0), 0);
             return (
-              <div key={s} className="w-[250px] shrink-0 rounded-2xl bg-[#F3EFE9] p-2">
+              <div key={s} className="w-[250px] shrink-0 rounded-2xl bg-warm p-2">
                 <div className="flex items-center justify-between px-2 py-1">
                   <Pill s={s} />
                   <span className="text-xs font-bold text-ink-muted">{list.length}{s === "deal" && sum ? ` · ${n(sum)} ₸` : ""}</span>
@@ -321,7 +321,7 @@ function Deals({ requests, onOpen }: { requests: AdminBusinessRequest[]; onOpen:
                   {list.map(({ c, r }) => {
                     const overdue = s === "new" && hoursAgo(c.created_at) > 24;
                     return (
-                      <div key={c.id} className={`cursor-pointer rounded-xl bg-white p-3 text-sm shadow-soft ${overdue ? "ring-2 ring-[#C2412D]" : ""}`} onClick={() => onOpen(r.id)}>
+                      <div key={c.id} className={`cursor-pointer rounded-xl bg-surface p-3 text-sm shadow-soft ${overdue ? "ring-2 ring-[#C2412D]" : ""}`} onClick={() => onOpen(r.id)}>
                         <div className="font-bold">{bizName(r)}</div>
                         <div className="text-ink-muted">→ @{c.creator_handle ?? "?"}</div>
                         <div className="mt-1 flex items-center justify-between text-xs text-ink-faint">
@@ -406,12 +406,12 @@ function Businesses({ requests, notes, onOpen }: { requests: AdminBusinessReques
       </div>
       <div className="flex flex-wrap gap-1">
         {FILTERS.map(([id, label]) => (
-          <button key={id} onClick={() => setF(id)} className={`rounded-full px-3 py-1 text-sm font-semibold ${f === id ? "bg-[#1F2A44] text-white" : "bg-white hover:bg-[#F0ECE6]"}`}>{label}</button>
+          <button key={id} onClick={() => setF(id)} className={`rounded-full px-3 py-1 text-sm font-semibold ${f === id ? "bg-[#1F2A44] text-white" : "bg-surface hover:bg-warm"}`}>{label}</button>
         ))}
       </div>
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-[#F5F2EE] text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="bg-warm text-xs uppercase tracking-wide text-ink-muted">
             <tr><th className="px-3 py-2">Бизнес</th><th>Контакт</th><th>Статус</th><th>Ответственный</th><th>След. шаг</th><th className="pr-3">Создан</th></tr>
           </thead>
           <tbody>
@@ -514,7 +514,7 @@ function BusinessDrawer({ r, notes, me, onClose }: { r: AdminBusinessRequest; no
           </label>
           <div className="flex flex-wrap gap-1 sm:col-span-2">
             {[["Сегодня", 0], ["Завтра", 1], ["+3 дня", 3], ["+неделя", 7]].map(([l, d]) => (
-              <button key={l} className="rounded-full bg-white px-3 py-1 text-xs font-semibold shadow-soft hover:bg-[#F0ECE6]" onClick={() => save({ follow_up_at: addDays(d as number) })}>{l}</button>
+              <button key={l} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold shadow-soft hover:bg-warm" onClick={() => save({ follow_up_at: addDays(d as number) })}>{l}</button>
             ))}
             {r.follow_up_at && <button className="rounded-full px-3 py-1 text-xs text-ink-muted underline" onClick={() => save({ follow_up_at: null })}>убрать дату</button>}
             <button className="ml-auto rounded-full px-3 py-1 text-xs font-semibold text-ink-muted underline" onClick={() => save({ archived: !r.archived })}>
@@ -553,7 +553,7 @@ function BusinessDrawer({ r, notes, me, onClose }: { r: AdminBusinessRequest; no
           </div>
           <ol className="mt-3 space-y-2">
             {notes.map((x) => (
-              <li key={x.id} className="rounded-xl bg-white p-3 text-sm shadow-soft">
+              <li key={x.id} className="rounded-xl bg-surface p-3 text-sm shadow-soft">
                 <div className="text-xs text-ink-faint">{x.author ?? "без автора"} · {fmtDate(x.created_at)}</div>
                 <p className="mt-1 whitespace-pre-wrap">{x.body}</p>
               </li>
@@ -593,12 +593,12 @@ function Bloggers({ creators, cabinet }: { creators: AdminCreator[]; cabinet: Cr
       <div className="flex flex-wrap items-center gap-2">
         <input className="input max-w-xs py-2" placeholder="Поиск: ник, ниша, контакт" value={q} onChange={(e) => setQ(e.target.value)} />
         {FILTERS.map(([id, label]) => (
-          <button key={id} onClick={() => setF(id)} className={`rounded-full px-3 py-1 text-sm font-semibold ${f === id ? "bg-[#1F2A44] text-white" : "bg-white hover:bg-[#F0ECE6]"}`}>{label}</button>
+          <button key={id} onClick={() => setF(id)} className={`rounded-full px-3 py-1 text-sm font-semibold ${f === id ? "bg-[#1F2A44] text-white" : "bg-surface hover:bg-warm"}`}>{label}</button>
         ))}
       </div>
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-[#F5F2EE] text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="bg-warm text-xs uppercase tracking-wide text-ink-muted">
             <tr><th className="px-3 py-2">Блогер</th><th>Ниши</th><th>Подписчики</th><th>Статус</th><th>Проверено</th><th>Контакт</th><th className="pr-3" /></tr>
           </thead>
           <tbody>

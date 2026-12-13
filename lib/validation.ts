@@ -117,6 +117,13 @@ export const eventPropsSchemas = {
     .strict(),
   time_to_results: z.object({ seconds_from_landing: nonNeg }).strict(),
   lang_switched: z.object({ from: z.enum(["ru", "kk"]), to: z.enum(["ru", "kk"]) }).strict(),
+  theme_switched: z.object({ to: z.enum(["light", "dark"]) }).strict(),
+  // каталог блогеров без формы
+  catalog_viewed: z.object({ count: nonNeg, lang: z.enum(["ru", "kk"]).optional() }).strict(),
+  catalog_filtered: z
+    .object({ niche: z.string().max(60).optional(), sort: z.string().max(20).optional(), has_query: z.boolean().optional() })
+    .strict(),
+  catalog_action: z.object({ action: z.enum(["profile", "request"]), creator_id: z.string().uuid() }).strict(),
   // growth-спринт: воронки обеих сторон маркетплейса
   request_started: z.object({ lang: z.enum(["ru", "kk"]).optional() }).strict(),
   business_cta_click: z.object({ place: z.string().max(40) }).strict(),

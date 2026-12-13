@@ -56,7 +56,7 @@ export function Channels({ requests }: { requests: AdminBusinessRequest[] }) {
             </select>
           </label>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F5F2EE] p-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-warm p-3">
           <code className="min-w-0 flex-1 break-all text-xs">{link}</code>
           <CopyButton text={link} label="Скопировать ссылку" />
         </div>
@@ -110,7 +110,7 @@ export function Templates({ r, me }: { r: AdminBusinessRequest; me: string }) {
       <h3 className="font-extrabold">Готовые сообщения</h3>
       <ul className="mt-2 space-y-2">
         {list.map((t) => (
-          <li key={t.title} className="rounded-xl bg-white p-3 text-sm shadow-soft">
+          <li key={t.title} className="rounded-xl bg-surface p-3 text-sm shadow-soft">
             <div className="flex items-center justify-between gap-2">
               <b>{t.title}</b>
               <CopyButton text={t.text} />

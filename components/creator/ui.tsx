@@ -32,7 +32,7 @@ export function NichePicker({ value, onChange, error }: { value: string[]; onCha
               disabled={disabled}
               onClick={() => onChange(on ? value.filter((x) => x !== n) : [...value, n])}
               className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-40 ${
-                on ? "border-accent-strong bg-accent-soft text-accent-ink" : "border-line bg-white text-ink-muted hover:border-ink/30"
+                on ? "border-accent-strong bg-accent-soft text-accent-ink" : "border-line bg-surface text-ink-muted hover:border-ink/30"
               }`}
             >
               {nicheLabel(n, copy)}

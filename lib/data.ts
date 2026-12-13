@@ -10,7 +10,7 @@ import { getAvailabilityFor } from "./creatorData";
 import { PUBLIC_CREATOR_COLUMNS, PUBLIC_REQUEST_COLUMNS, toPublicCreator } from "./publicCreator";
 import { deadlineValue, type RequestData } from "./validation";
 import type { Format } from "./niches";
-import type { Creator, MatchRequest, PublicMatch, PublicRequest } from "./types";
+import type { Creator, MatchRequest, PublicCreator, PublicMatch, PublicRequest } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: string) => UUID.test(s);
@@ -215,4 +215,20 @@ export async function insertEvents(
 ) {
   const { error } = await db().from("events").insert(rows);
   if (error) throw error;
+}
+
+/** Каталог: все одобренные активные блогеры, без контактов. Для просмотра без формы. */
+export async function getCatalog(): Promise<PublicCreator[]> {
+  let q = db()
+    .from("creators")
+    .select(`${PUBLIC_CREATOR_COLUMNS},is_test`)
+    .eq("active", true)
+    .eq("consent", true)
+    .eq("verified", true)
+    .order("followers", { ascending: false, nullsFirst: false })
+    .limit(300);
+  if (!showTestData()) q = q.eq("is_test", false);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []).map((r) => toPublicCreator(r as unknown as Record<string, unknown>));
 }

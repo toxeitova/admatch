@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AnalyticsInit } from "@/components/AnalyticsInit";
 import { LangProvider } from "@/components/LangProvider";
 import { ThirdPartyAnalytics } from "@/components/ThirdPartyAnalytics";
+import { THEME_SCRIPT } from "@/components/ThemeSwitch";
 import { getServerCopy } from "@/lib/i18n.server";
 import "@fontsource-variable/manrope/index.css"; // шрифт из пакета: сборка не зависит от Google Fonts
 import "./globals.css";
@@ -20,13 +21,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FAF8F6",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF8F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D0D12" },
+  ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { lang } = await getServerCopy();
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col font-sans">
         <AnalyticsInit />
         <LangProvider lang={lang}>

@@ -25,7 +25,7 @@ export function LangSwitch() {
     <div
       role="group"
       aria-label={copy.nav.lang}
-      className={`inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-white p-1 text-xs font-bold ${pending ? "opacity-60" : ""}`}
+      className={`inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-surface p-1 text-xs font-bold ${pending ? "opacity-60" : ""}`}
     >
       {LANGS.map((l) => (
         <button
@@ -34,7 +34,7 @@ export function LangSwitch() {
           onClick={() => choose(l)}
           aria-pressed={l === lang}
           lang={l}
-          className={`h-8 rounded-full px-2 sm:px-2.5 transition-colors ${l === lang ? "bg-ink text-white" : "text-ink-muted hover:text-ink"}`}
+          className={`h-8 rounded-full px-2 sm:px-2.5 transition-colors ${l === lang ? "bg-inverse text-inverse-ink" : "text-ink-muted hover:text-ink"}`}
         >
           {LANG_LABELS[l]}
         </button>

@@ -123,7 +123,7 @@ export function CreatorCard({
             <h2 id={`${detailsId}-title`} className="flex items-center gap-1.5 text-lg font-extrabold leading-tight">
               <span className="truncate">@{cr.handle}</span>
               {cr.data_checked_at && (
-                <span title={c.verified(formatDate(cr.data_checked_at, copy))} className="shrink-0 text-[#2E9D6A]">
+                <span title={c.verified(formatDate(cr.data_checked_at, copy))} className="shrink-0 text-ok-strong">
                   <IconBadgeCheck className="h-5 w-5" />
                 </span>
               )}
@@ -139,7 +139,7 @@ export function CreatorCard({
             aria-label={saved ? c.saved : c.save}
             title={saved ? c.saved : c.save}
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-all active:scale-90 ${
-              saved ? "border-accent bg-accent text-white" : "border-line bg-white text-ink-muted hover:border-accent/50 hover:text-accent-ink"
+              saved ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-muted hover:border-accent/50 hover:text-accent-ink"
             }`}
           >
             <IconHeart filled={saved} className="h-5 w-5" />
@@ -152,12 +152,12 @@ export function CreatorCard({
             {c.fit(score)}
           </span>
           {from != null && (
-            <span className="inline-flex items-center rounded-full bg-ink px-3 py-1 text-sm font-bold text-white">
+            <span className="inline-flex items-center rounded-full bg-inverse px-3 py-1 text-sm font-bold text-inverse-ink">
               {c.fromPrice(formatPrice(from))}
             </span>
           )}
           {cr.almaty_share_pct != null && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4FF] px-3 py-1 text-sm font-bold text-[#1D5A94]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-3 py-1 text-sm font-bold text-info">
               <IconPin className="h-3.5 w-3.5" />
               {c.almatyShort(formatPct(cr.almaty_share_pct))}
             </span>
@@ -183,11 +183,11 @@ export function CreatorCard({
         {(cr.data_checked_at || match.trust?.replies24h || match.trust?.rating) && (
           <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
             {cr.data_checked_at && (
-              <span className="rounded-full bg-[#DDF3E8] px-2.5 py-1 text-[#1E6B47]">{c.verifiedShort(formatDate(cr.data_checked_at, copy))}</span>
+              <span className="rounded-full bg-ok-soft px-2.5 py-1 text-ok">{c.verifiedShort(formatDate(cr.data_checked_at, copy))}</span>
             )}
-            {match.trust?.replies24h && <span className="rounded-full bg-[#DDF3E8] px-2.5 py-1 text-[#1E6B47]">{c.replies24h}</span>}
+            {match.trust?.replies24h && <span className="rounded-full bg-ok-soft px-2.5 py-1 text-ok">{c.replies24h}</span>}
             {match.trust?.rating && (
-              <span className="rounded-full bg-[#FFF4D6] px-2.5 py-1 text-[#7A5200]">
+              <span className="rounded-full bg-gold-soft px-2.5 py-1 text-gold">
                 ★ {match.trust.rating.avg.toFixed(1)} · {c.reviews(match.trust.rating.count)}
               </span>
             )}
@@ -215,14 +215,14 @@ export function CreatorCard({
                   ))}
                 </ul>
                 {cr.production_included && (
-                  <p className="mt-2 inline-flex rounded-full bg-[#DDF3E8] px-3 py-1 text-xs font-semibold text-[#1E6B47]">{c.productionIncluded}</p>
+                  <p className="mt-2 inline-flex rounded-full bg-ok-soft px-3 py-1 text-xs font-semibold text-ok">{c.productionIncluded}</p>
                 )}
               </div>
             )}
 
             {availability.length > 0 && (
-              <p className="rounded-xl bg-[#EEF4FF] px-3 py-2 text-sm">
-                <span className="font-bold text-[#1D5A94]">{c.freeDates} </span>
+              <p className="rounded-xl bg-info-soft px-3 py-2 text-sm">
+                <span className="font-bold text-info">{c.freeDates} </span>
                 {availability.join("; ")}
               </p>
             )}
@@ -241,14 +241,14 @@ export function CreatorCard({
             </dl>
 
             {parts && (
-              <div className="rounded-xl bg-[#F1FAF5] px-4 py-3">
-                <h3 className="text-sm font-bold text-[#1E6B47]">{c.partsTitle(score)}</h3>
+              <div className="rounded-xl bg-ok-soft px-4 py-3">
+                <h3 className="text-sm font-bold text-ok">{c.partsTitle(score)}</h3>
                 <ul className="mt-2 space-y-1.5">
                   {([["niche", 40], ["budget", 20], ["audience", 20], ["almaty", 10], ["er", 10]] as const).map(([k, max]) => (
                     <li key={k} className="grid grid-cols-[1fr_96px_44px] items-center gap-2 text-sm">
                       <span className="text-ink-muted">{c.parts[k]}</span>
-                      <span className="h-2 overflow-hidden rounded-full bg-white">
-                        <span className="block h-full rounded-full bg-[#2E9D6A]" style={{ width: `${Math.round((parts[k] / max) * 100)}%` }} />
+                      <span className="h-2 overflow-hidden rounded-full bg-surface">
+                        <span className="block h-full rounded-full bg-ok-strong" style={{ width: `${Math.round((parts[k] / max) * 100)}%` }} />
                       </span>
                       <span className="text-right font-semibold tabular-nums">
                         {parts[k]}/{max}

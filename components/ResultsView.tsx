@@ -78,7 +78,7 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
           </h1>
           <p className="mt-3 text-lg text-ink-muted">{r.subtitle}</p>
           {/* A8, Версия B: объясняем, как считается процент (замечание T5) */}
-          <details className="mt-3 max-w-2xl rounded-xl border border-line bg-white px-4 py-3 text-sm">
+          <details className="mt-3 max-w-2xl rounded-xl border border-line bg-surface px-4 py-3 text-sm">
             <summary className="cursor-pointer font-bold text-ink">{copy.card.fitHow}</summary>
             <p className="mt-2 leading-relaxed text-ink-muted">{copy.card.fitExplain}</p>
           </details>
@@ -90,7 +90,7 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
 
       {n > 0 && (
         <div className="sticky top-[64px] z-10 -mx-4 mt-6 bg-page/90 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0">
-          <div role="tablist" className="inline-flex rounded-full border border-line bg-white p-1 text-sm font-bold">
+          <div role="tablist" className="inline-flex rounded-full border border-line bg-surface p-1 text-sm font-bold">
             {(["all", "saved"] as const).map((t) => (
               <button
                 key={t}
@@ -98,7 +98,7 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`h-9 rounded-full px-4 transition-colors ${tab === t ? "bg-ink text-white" : "text-ink-muted hover:text-ink"}`}
+                className={`h-9 rounded-full px-4 transition-colors ${tab === t ? "bg-inverse text-inverse-ink" : "text-ink-muted hover:text-ink"}`}
               >
                 {t === "all" ? r.tabAll(n) : r.tabSaved(savedCount)}
               </button>
@@ -108,7 +108,7 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
       )}
 
       {n > 0 && tab === "saved" && savedCount === 0 && (
-        <p className="mt-4 rounded-card border-2 border-dashed border-line bg-white p-6 text-center text-ink-muted">
+        <p className="mt-4 rounded-card border-2 border-dashed border-line bg-surface p-6 text-center text-ink-muted">
           <IconHeart className="mx-auto mb-2 h-7 w-7 text-accent" />
           {r.savedEmpty}
         </p>
@@ -142,7 +142,7 @@ export function ResultsView({ request, matches }: { request: PublicRequest; matc
       )}
 
       {n > 0 && savedCount > 0 && tab === "all" && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-[480px] sm:-translate-x-1/2 sm:rounded-full sm:border sm:px-5">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-3 shadow-lift backdrop-blur sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-[480px] sm:-translate-x-1/2 sm:rounded-full sm:border sm:px-5">
           <div className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2 font-bold">
               <IconHeart filled className="h-5 w-5 text-accent" />
@@ -190,7 +190,7 @@ function RequestSummary({ request }: { request: PublicRequest }) {
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
       {chips.map((c) => (
-        <span key={c} className="chip bg-white shadow-soft">
+        <span key={c} className="chip bg-surface shadow-soft">
           {c}
         </span>
       ))}
@@ -261,7 +261,7 @@ function ManualRequest({
 
   if (state === "done") {
     return (
-      <p role="status" className={`${className} flex items-start gap-2 font-semibold text-[#1E6B47]`}>
+      <p role="status" className={`${className} flex items-start gap-2 font-semibold text-ok`}>
         <IconCheck className="mt-0.5 h-5 w-5 shrink-0" />
         <span>{copy.manual.done(contact)}</span>
       </p>

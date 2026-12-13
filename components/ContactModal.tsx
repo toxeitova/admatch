@@ -102,7 +102,7 @@ export function ContactModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[20px] bg-white p-5 shadow-lift outline-none sm:max-w-lg sm:rounded-card sm:p-7"
+        className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[20px] bg-surface p-5 shadow-lift outline-none sm:max-w-lg sm:rounded-card sm:p-7"
       >
         <button
           type="button"
@@ -134,7 +134,7 @@ export function ContactModal({
                     <ul className="mt-3 flex-1 space-y-2 text-ink-muted">
                       {o.lines.map((l) => (
                         <li key={l} className="flex gap-2 leading-snug">
-                          <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E6B47]" />
+                          <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
                           <span>{l}</span>
                         </li>
                       ))}
@@ -145,7 +145,7 @@ export function ContactModal({
                       onClick={() => choose(choice)}
                       disabled={step.sending !== null}
                       aria-describedby={`opt-${choice}`}
-                      className="btn mt-5 w-full bg-ink text-white hover:bg-ink/85"
+                      className="btn mt-5 w-full bg-inverse text-inverse-ink hover:bg-ink/85"
                     >
                       {step.sending === choice ? m.sending : m.choose}
                     </button>
@@ -168,7 +168,7 @@ export function ContactModal({
 
         {step.kind === "admatch_done" && (
           <div className="pt-2 text-center sm:px-6">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#DDF3E8] text-[#1E6B47]">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ok-soft text-ok">
               <IconCheck className="h-7 w-7" />
             </span>
             <h2 id={titleId} className="mt-4 text-2xl font-extrabold">

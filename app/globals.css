@@ -3,6 +3,28 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --page: 250 248 246; --surface: 255 255 255; --warm: 247 244 240;
+    --ink: 27 27 35; --ink-muted: 91 91 107; --ink-faint: 110 110 126; --line: 236 234 240;
+    --accent: 255 90 78; --accent-strong: 214 52 42; --accent-hover: 191 42 33; --accent-ink: 185 40 31; --accent-soft: 255 240 238;
+    --inverse: 27 27 35; --inverse-ink: 255 255 255; --contrast: 27 27 35;
+    --ok: 30 107 71; --ok-strong: 46 157 106; --ok-soft: 221 243 232;
+    --info: 29 90 148; --info-soft: 238 244 255;
+    --gold: 122 82 0; --gold-soft: 255 244 214;
+    --shadow: 27 27 35;
+    color-scheme: light;
+  }
+  .dark {
+    --page: 13 13 18; --surface: 23 23 30; --warm: 31 31 40;
+    --ink: 240 239 244; --ink-muted: 172 171 186; --ink-faint: 140 139 155; --line: 46 45 58;
+    --accent: 255 106 94; --accent-strong: 230 70 58; --accent-hover: 245 92 80; --accent-ink: 255 140 128; --accent-soft: 58 26 25;
+    --inverse: 240 239 244; --inverse-ink: 17 17 23; --contrast: 31 31 42;
+    --ok: 110 214 160; --ok-strong: 60 180 120; --ok-soft: 20 52 38;
+    --info: 140 190 255; --info-soft: 24 38 62;
+    --gold: 240 196 100; --gold-soft: 56 44 14;
+    --shadow: 0 0 0;
+    color-scheme: dark;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -73,8 +95,8 @@
   width: 26px;
   height: 26px;
   border-radius: 9999px;
-  background: #fff;
-  border: 3px solid #d6342a;
+  background: rgb(var(--surface));
+  border: 3px solid rgb(var(--accent-strong));
   box-shadow: 0 2px 6px rgba(27, 27, 35, 0.2);
   cursor: grab;
 }
@@ -83,11 +105,11 @@
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  background: #fff;
-  border: 3px solid #d6342a;
+  background: rgb(var(--surface));
+  border: 3px solid rgb(var(--accent-strong));
   box-shadow: 0 2px 6px rgba(27, 27, 35, 0.2);
   cursor: grab;
 }
 .budget-range input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
 .budget-range input[type="range"]::-moz-range-track { background: transparent; }
-.budget-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 3px solid #ff5a4e66; outline-offset: 2px; }
+.budget-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 3px solid rgb(var(--accent) / 0.4); outline-offset: 2px; }
