@@ -6,8 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { useLang } from "./LangProvider";
 
-export const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "";
-export const YM_ID = process.env.NEXT_PUBLIC_YM_ID ?? "";
+import { GA_ID, YM_ID } from "@/lib/analyticsIds";
 
 declare global {
   interface Window {

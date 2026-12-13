@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import { GA_ID, YM_ID } from "./lib/analyticsIds";
 
 const isDev = process.env.NODE_ENV !== "production";
-const GA = !!process.env.NEXT_PUBLIC_GA_ID;
-const YM = !!process.env.NEXT_PUBLIC_YM_ID;
+
+const GA = !!GA_ID;
+const YM = !!YM_ID;
 
 // Внешняя аналитика (GA4, Яндекс Метрика): домены разрешаем, только если счётчик включён.
 const extScripts = [...(GA ? ["https://www.googletagmanager.com"] : []), ...(YM ? ["https://mc.yandex.ru", "https://yastatic.net"] : [])];

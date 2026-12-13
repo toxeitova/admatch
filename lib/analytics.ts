@@ -1,5 +1,6 @@
 "use client";
 // Клиентская аналитика: session_id, landing_ts, UTM и отправка событий батчем в /api/events.
+import { YM_ID } from "./analyticsIds";
 import type { EventName } from "./niches";
 
 const KEYS = {
@@ -202,7 +203,7 @@ function forwardToExternal(name: EventName, props: Record<string, unknown>): voi
       flat[k] = typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : Array.isArray(v) ? v.join(", ") : JSON.stringify(v);
     }
     window.gtag?.("event", name, flat);
-    const ymId = Number(process.env.NEXT_PUBLIC_YM_ID);
+    const ymId = Number(YM_ID);
     if (ymId) window.ym?.(ymId, "reachGoal", name, flat);
   } catch {
     /* внешняя аналитика не должна ломать интерфейс */
