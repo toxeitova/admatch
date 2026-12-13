@@ -30,7 +30,7 @@ export function Header({ showCta = true }: { showCta?: boolean }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={copy.footer.support}
-            className="inline-flex h-10 items-center rounded-full border border-line bg-surface px-3 text-sm font-semibold text-ink-muted hover:text-ink"
+            className="hidden h-10 items-center rounded-full border border-line bg-surface px-3 text-sm font-semibold text-ink-muted hover:text-ink xs:inline-flex"
           >
             <span aria-hidden="true">💬</span>
             <span className="ml-1.5 hidden sm:inline">{copy.support.nav}</span>

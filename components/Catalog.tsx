@@ -73,7 +73,7 @@ export function Catalog({ creators }: { creators: PublicCreator[] }) {
 
   return (
     <div className="mt-8">
-      <div className="sticky top-16 z-20 -mx-4 border-b border-line/70 bg-page/95 px-4 pb-3 pt-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border sm:px-4">
+      <div className="sm:sticky sm:top-16 z-20 -mx-4 border-b border-line/70 bg-page/95 px-4 pb-3 pt-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border sm:px-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <input
             type="search"
