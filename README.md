@@ -43,6 +43,20 @@ npm run dev                       # http://localhost:3000
 | `TELEGRAM_BOT_TOKEN` | @BotFather | если пусто — уведомления пропускаются |
 | `TELEGRAM_CHAT_ID` | см. «Telegram-бот» | |
 | `SHOW_TEST_DATA` | `true` / `false` | `true` — тестовые блогеры (`is_test`) попадают в подбор. **В проде — `false`** |
+| `NEXT_PUBLIC_GA_ID` | Google Analytics → Admin → Data streams → Web → Measurement ID (`G-…`) | необязательно. Пусто — GA не подключается |
+| `NEXT_PUBLIC_YM_ID` | Яндекс Метрика → номер счётчика (цифры) | необязательно. Пусто — Метрика не подключается |
+
+### Языки
+
+Сайт на русском (по умолчанию) и казахском. Выбор языка — переключатель «Рус | Қаз» в шапке, хранится в cookie `am_lang` на год, адреса страниц не меняются. Тексты: `lib/copy.ru.ts` и `lib/copy.kk.ts` (тип общий, TypeScript не даст пропустить ключ). Места, где казахский перевод стоит перепроверить, помечены `ПРОВЕРИТЬ`. Значения в базе (ниши, города) остаются русскими, переводятся только подписи. Админка, Telegram и письма — на русском.
+
+### Аналитика: Google Analytics 4 и Яндекс Метрика
+
+Подключаются только если задан ID (см. таблицу выше); без ID внешние скрипты не грузятся, CSP не расширяется. Переменные `NEXT_PUBLIC_*` вшиваются при сборке: после их добавления в Vercel нужен **Redeploy**.
+
+- Просмотры страниц: GA4 считает сам (Enhanced measurement → «Page changes based on browser history events», включено по умолчанию). Метрике переходы передаются из `components/ExternalAnalytics.tsx`.
+- События воронки (`wishes_submitted`, `results_viewed`, `card_opened`, `contact_clicked`, `deal_choice`, `time_to_results`) дублируются в GA4 как события и в Метрику как цели (`reachGoal`). В Метрике создайте цели типа «JavaScript-событие» с этими идентификаторами. Идентификаторы (`*_id`) во внешние системы не передаются.
+- Вебвизор Метрики выключен. Админка (`/admin`) не считается.
 
 ---
 
@@ -142,7 +156,7 @@ npm run import -- creators.csv
 ## Деплой на Vercel
 
 1. Запушьте репозиторий на GitHub → vercel.com → **Add New Project** → импортируйте репозиторий. Framework определится как Next.js.
-2. **Settings → Environment Variables** — добавьте все 6 переменных (для прода `SHOW_TEST_DATA=false`, `NEXT_PUBLIC_SITE_URL=https://<ваш-домен>`).
+2. **Settings → Environment Variables** — добавьте все 6 переменных (и при желании `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_YM_ID`) (для прода `SHOW_TEST_DATA=false`, `NEXT_PUBLIC_SITE_URL=https://<ваш-домен>`).
 3. Deploy. После смены переменных сделайте Redeploy.
 4. Проверка: `BASE_URL=https://<домен> npm run smoke` (нужен seed и временно `SHOW_TEST_DATA=true`, см. ниже).
 

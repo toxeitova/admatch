@@ -1,5 +1,6 @@
 "use client";
 // Клиентская аналитика: session_id, landing_ts, UTM и отправка событий батчем в /api/events.
+import { sendExternal } from "./externalAnalytics";
 import type { EventName } from "./niches";
 
 const KEYS = {
@@ -193,4 +194,5 @@ export function track(name: EventName, props: Record<string, unknown>, requestId
   listen();
   queue.push({ sessionId: getSessionId(), requestId: requestId ?? null, name, props });
   if (!timer) timer = setTimeout(() => flush(), 500);
+  sendExternal(name, props); // GA4 и Метрика, если подключены
 }

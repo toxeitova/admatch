@@ -2,15 +2,27 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Content-Security-Policy: страница грузит скрипты, стили и картинки только с нашего домена.
+// Внешняя аналитика: домены добавляются в CSP только если задан ID (см. lib/externalAnalytics.ts).
+const ga = /^G-[A-Z0-9]{4,20}$/i.test(process.env.NEXT_PUBLIC_GA_ID?.trim() ?? "");
+const ym = /^\d{5,12}$/.test(process.env.NEXT_PUBLIC_YM_ID?.trim() ?? "");
+const extScript = [ga && "https://www.googletagmanager.com", ym && "https://mc.yandex.ru"].filter(Boolean);
+const extConnect = [
+  ...(ga ? ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"] : []),
+  ...(ym ? ["https://mc.yandex.ru", "https://mc.yandex.com"] : []),
+];
+const extFrame = ym ? ["https://mc.yandex.ru", "https://mc.yandex.com"] : [];
+const list = (xs: unknown[]) => (xs.length ? ` ${xs.join(" ")}` : "");
+
+// Content-Security-Policy: скрипты и стили только с нашего домена (плюс GA/Метрика, если включены).
 // 'unsafe-inline' для скриптов нужен Next.js (встроенные данные страницы); eval — только в dev.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${list(extScript)}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${isDev ? " ws:" : ""}${list(extConnect)}`,
+  ...(extFrame.length ? [`frame-src${list(extFrame)}`] : []),
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",

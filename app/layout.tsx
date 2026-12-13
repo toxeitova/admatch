@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AnalyticsInit } from "@/components/AnalyticsInit";
+import { ExternalAnalytics } from "@/components/ExternalAnalytics";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { OG_LOCALE } from "@/lib/i18n";
 import { getLocale, getServerCopy } from "@/lib/locale.server";
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="flex min-h-dvh flex-col font-sans">
         <LocaleProvider locale={locale}>
           <AnalyticsInit />
+          <ExternalAnalytics />
           {children}
         </LocaleProvider>
       </body>
