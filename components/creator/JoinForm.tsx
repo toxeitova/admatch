@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useCopy } from "@/components/LangProvider";
+import { useCopy, useLang } from "@/components/LangProvider";
+import { track } from "@/lib/analytics";
 import { Field, NichePicker, postJson } from "./ui";
 
 export function JoinForm() {
   const t = useCopy().join;
+  const lang = useLang();
   const router = useRouter();
   const [f, setF] = useState({ email: "", password: "", handle: "", display_name: "", contact: "", tiktok_url: "", niches: [] as string[], consent: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -22,7 +24,10 @@ export function JoinForm() {
     setMsg("");
     const r = await postJson("/api/creator/register", f);
     setBusy(false);
-    if (r.ok) return router.push("/creator?welcome=1");
+    if (r.ok) {
+      track("creator_signup", { niches: f.niches, lang });
+      return router.push("/creator?welcome=1");
+    }
     setErrors((r.data.fields as Record<string, string>) ?? {});
     setMsg(typeof r.data.error === "string" && r.data.error !== "validation" ? r.data.error : t.checkFields);
   }

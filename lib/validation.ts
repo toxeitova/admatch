@@ -117,6 +117,12 @@ export const eventPropsSchemas = {
     .strict(),
   time_to_results: z.object({ seconds_from_landing: nonNeg }).strict(),
   lang_switched: z.object({ from: z.enum(["ru", "kk"]), to: z.enum(["ru", "kk"]) }).strict(),
+  // growth-спринт: воронки обеих сторон маркетплейса
+  request_started: z.object({ lang: z.enum(["ru", "kk"]).optional() }).strict(),
+  business_cta_click: z.object({ place: z.string().max(40) }).strict(),
+  creator_cta_click: z.object({ place: z.string().max(40) }).strict(),
+  creator_signup: z.object({ niches: z.array(z.string().max(50)).max(3), lang: z.enum(["ru", "kk"]).optional() }).strict(),
+  referral_share: z.object({ channel: z.enum(["copy", "whatsapp", "telegram"]) }).strict(),
 } satisfies Record<(typeof EVENT_NAMES)[number], z.ZodTypeAny>;
 
 export const eventSchema = z.object({

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TrackedLink } from "@/components/TrackedLink";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { RecentResults } from "@/components/RecentResults";
@@ -29,17 +29,17 @@ export default async function HomePage() {
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-muted sm:text-xl">{t.subtitle}</p>
             <div className="mt-8 flex flex-col items-start gap-3">
-              <Link href="/request" className="btn-primary w-full px-7 text-lg xs:w-auto">
+              <TrackedLink href="/request" event="business_cta_click" place="hero" className="btn-primary w-full px-7 text-lg xs:w-auto">
                 {t.cta}
                 <IconArrowRight />
-              </Link>
+              </TrackedLink>
               <p className="text-sm text-ink-faint">{t.ctaNote}</p>
               {realCount >= COUNTER_MIN && (
                 <p className="text-sm font-semibold text-[#1E6B47]">{t.counter(realCount)}</p>
               )}
-              <Link href="/creator/join" className="btn-secondary mt-2 w-full xs:w-auto">
+              <TrackedLink href="/creator/join" event="creator_cta_click" place="hero" className="btn-secondary mt-2 w-full xs:w-auto">
                 {t.creatorCta}
-              </Link>
+              </TrackedLink>
             </div>
             <RecentResults className="mt-8 max-w-xl" />
           </div>
@@ -88,10 +88,10 @@ export default async function HomePage() {
         <section className="container-page pb-16">
           <div className="rounded-card bg-ink px-6 py-10 text-center text-white sm:px-12 sm:py-14">
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t.finalTitle}</h2>
-            <Link href="/request" className="btn-primary mt-6 w-full px-7 text-lg xs:w-auto">
+            <TrackedLink href="/request" event="business_cta_click" place="final" className="btn-primary mt-6 w-full px-7 text-lg xs:w-auto">
               {t.finalCta}
               <IconArrowRight />
-            </Link>
+            </TrackedLink>
           </div>
         </section>
       </main>

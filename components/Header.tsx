@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCopy } from "./LangProvider";
 import { supportWhatsAppUrl } from "@/lib/env";
+import { track } from "@/lib/analytics";
 import { LangSwitch } from "./LangSwitch";
 import { Logo } from "./Logo";
 
@@ -15,7 +16,7 @@ export function Header({ showCta = true }: { showCta?: boolean }) {
           <Link href="/#how" className="hidden text-sm font-semibold text-ink-muted hover:text-ink md:inline">
             {copy.nav.how}
           </Link>
-          <Link href="/creator/join" className="hidden text-sm font-semibold text-ink-muted hover:text-ink sm:inline">
+          <Link href="/creator/join" onClick={() => track("creator_cta_click", { place: "header" })} className="hidden text-sm font-semibold text-ink-muted hover:text-ink sm:inline">
             {copy.nav.creators}
           </Link>
           <LangSwitch />
@@ -30,7 +31,7 @@ export function Header({ showCta = true }: { showCta?: boolean }) {
             <span className="ml-1.5 hidden sm:inline">{copy.support.nav}</span>
           </a>
           {showCta && (
-            <Link href="/request" className="btn-primary btn-sm whitespace-nowrap">
+            <Link href="/request" onClick={() => track("business_cta_click", { place: "header" })} className="btn-primary btn-sm whitespace-nowrap">
               <span className="sm:hidden">{copy.nav.ctaShort}</span>
               <span className="hidden sm:inline">{copy.nav.cta}</span>
             </Link>
