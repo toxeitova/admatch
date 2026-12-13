@@ -93,7 +93,9 @@ function RequestSummary({ request }: { request: PublicRequest }) {
   const r = copy.results;
   const chips = [
     ...request.niches.map((x) => nicheLabel(x, copy)),
-    `${r.summaryBudget(formatPrice(request.budget_min).replace(/ ₸$/, ""), formatPrice(request.budget_max))}`,
+    request.budget_min === 0 && request.budget_max >= 500_000
+      ? r.budgetAny
+      : `${r.summaryBudget(formatPrice(request.budget_min).replace(/ ₸$/, ""), formatPrice(request.budget_max))}`,
     `${r.summaryGender[request.gender]}, ${r.summaryAge(request.age_from, request.age_to)}`,
   ];
   return (

@@ -160,6 +160,7 @@ export const copy: Copy = {
     editRequest: "Сұранысты өзгерту",
     summaryAge: (from: number, to: number) => `${from}–${to} жас`,
     summaryBudget: (min: string, max: string) => `${min} – ${max}`,
+    budgetAny: "Бюджет шешілмеген",
     summaryGender: { f: "Әйелдер", m: "Ерлер", all: "Барлығы" },
     newRequest: "Жаңа сұраныс",
   },

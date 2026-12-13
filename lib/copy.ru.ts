@@ -158,6 +158,7 @@ export const copy = {
     editRequest: "Изменить запрос",
     summaryAge: (from: number, to: number) => `${from}–${to} лет`,
     summaryBudget: (min: string, max: string) => `${min} – ${max}`,
+    budgetAny: "Бюджет не определён",
     summaryGender: { f: "Женщины", m: "Мужчины", all: "Все" },
     newRequest: "Новый запрос",
   },
