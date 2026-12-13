@@ -43,5 +43,6 @@ export const EVENT_NAMES = [
   "catalog_viewed",
   "catalog_filtered",
   "catalog_action",
+  "creator_stats_submitted",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];

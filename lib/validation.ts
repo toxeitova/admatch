@@ -124,6 +124,8 @@ export const eventPropsSchemas = {
     .object({ niche: z.string().max(60).optional(), sort: z.string().max(20).optional(), has_query: z.boolean().optional() })
     .strict(),
   catalog_action: z.object({ action: z.enum(["profile", "request"]), creator_id: z.string().uuid() }).strict(),
+  // шаг 2 регистрации блогера: отправил цифры и скриншот
+  creator_stats_submitted: z.object({ screenshots: nonNeg, onboarding: z.boolean() }).strict(),
   // growth-спринт: воронки обеих сторон маркетплейса
   request_started: z.object({ lang: z.enum(["ru", "kk"]).optional() }).strict(),
   business_cta_click: z.object({ place: z.string().max(40) }).strict(),

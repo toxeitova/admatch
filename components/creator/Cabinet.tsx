@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatAvailability } from "@/lib/availability";
 import { PRICE_KEYS, PRICE_LABELS, type PriceKey } from "@/lib/creatorValidation";
 import { formatThousands } from "@/lib/format";
+import { track } from "@/lib/analytics";
 import { ReferralCard } from "./ReferralCard";
 import { Field, NichePicker, postJson, toInt } from "./ui";
 
@@ -51,6 +52,8 @@ export function Cabinet({ data }: { data: CabinetData }) {
   const p = data.profile;
   const sub = data.submission;
   const stale = p.verified && data.statsAgeDays != null && data.statsAgeDays >= 30;
+  // Новый блогер ещё не отправил аналитику: показываем только последний шаг, остальное ниже.
+  const onboarding = !p.verified && (!sub || sub.status === "rejected");
 
   async function logout() {
     await postJson("/api/creator/logout", {});
@@ -67,6 +70,18 @@ export function Cabinet({ data }: { data: CabinetData }) {
         <button type="button" onClick={logout} className="btn-secondary btn-sm">Выйти</button>
       </div>
 
+      {onboarding ? (
+        <>
+          <LastStep />
+          <StatsForm data={data} onboarding />
+          <h2 className="pt-4 text-lg font-extrabold text-ink-muted">Можно заполнить позже</h2>
+          <PricesForm data={data} />
+          <AvailabilityForm initial={data.availability} today={data.today} />
+          <ProfileForm data={data} />
+          <PasswordForm />
+        </>
+      ) : (
+      <>
       <StatusBanner data={data} stale={!!stale} />
       {data.welcome && <ReferralCard handle={p.handle} />}
 
@@ -88,8 +103,31 @@ export function Cabinet({ data }: { data: CabinetData }) {
       <ProfileForm data={data} />
       {!data.welcome && <ReferralCard handle={p.handle} />}
       <PasswordForm />
+      </>
+      )}
       {sub && <p className="text-center text-xs text-ink-faint">Последняя отправка аналитики: {new Date(sub.created_at).toLocaleDateString("ru-RU", { timeZone: "Asia/Almaty" })}</p>}
     </div>
+  );
+}
+
+function LastStep() {
+  return (
+    <section className="card border-2 border-accent-strong/40 p-5 sm:p-6" aria-labelledby="last-step">
+      <div className="flex items-center justify-between text-sm font-bold">
+        <span className="text-accent-ink">Шаг 2 из 2 · последний</span>
+        <span className="text-ink-faint">почти готово</span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className="h-full w-[85%] rounded-full bg-accent-strong" />
+      </div>
+      <h2 id="last-step" className="mt-4 text-2xl font-extrabold">Остался один шаг, и вас увидят бизнесы</h2>
+      <ol className="mt-3 space-y-2 text-ink-muted">
+        <li><b className="text-ink">1.</b> Впишите 2 цифры: подписчики и % аудитории из Алматы.</li>
+        <li><b className="text-ink">2.</b> Приложите 1 скриншот: Instagram → Профессиональная панель → Аудитория (видно города).</li>
+        <li><b className="text-ink">3.</b> Нажмите «Отправить». Проверим за 24 часа и напишем вам.</li>
+      </ol>
+      <p className="mt-3 text-sm text-ink-faint">Скриншот нужен, чтобы бизнес доверял цифрам: это наше главное отличие от досок объявлений.</p>
+    </section>
   );
 }
 
@@ -106,7 +144,7 @@ function Tile({ label, total, month }: { label: string; total: number; month: nu
 function StatusBanner({ data, stale }: { data: CabinetData; stale: boolean }) {
   const p = data.profile;
   const sub = data.submission;
-  let tone = "bg-[#FFF1D6] text-[#8A5A00]";
+  let tone = "bg-gold-soft text-gold";
   let text: React.ReactNode;
   if (sub?.status === "pending") {
     text = "Аналитика на проверке. Обычно проверяем за 24 часа.";
@@ -158,7 +196,7 @@ async function compress(file: File): Promise<string> {
   }
 }
 
-function StatsForm({ data }: { data: CabinetData }) {
+function StatsForm({ data, onboarding = false }: { data: CabinetData; onboarding?: boolean }) {
   const router = useRouter();
   const p = data.profile;
   const pending = data.submission?.status === "pending";
@@ -207,7 +245,8 @@ function StatsForm({ data }: { data: CabinetData }) {
     });
     setBusy(false);
     if (r.ok) {
-      setMsg({ ok: true, text: "Отправили на проверку. Напишем, если что-то не так." });
+      track("creator_stats_submitted", { screenshots: shots.length, onboarding });
+      setMsg({ ok: true, text: "Готово! Отправили на проверку, обычно это до 24 часов. Пока можно добавить цены ниже: с ценами вас выбирают чаще." });
       setShots([]);
       router.refresh();
     } else setMsg({ ok: false, text: String(r.data.error ?? "Не получилось отправить") });
@@ -216,13 +255,19 @@ function StatsForm({ data }: { data: CabinetData }) {
   return (
     <section className="card p-5 sm:p-6" id="stats">
       <h2 className="text-xl font-extrabold">Аналитика аккаунта</h2>
-      <p className="mt-1 text-sm text-ink-muted">
-        Впишите цифры из статистики Instagram и приложите скриншоты. Админ сверит их и подтвердит. Обновляйте раз в месяц.
-      </p>
+      {!onboarding && (
+        <p className="mt-1 text-sm text-ink-muted">
+          Впишите цифры из статистики Instagram и приложите скриншоты. Админ сверит их и подтвердит. Обновляйте раз в месяц.
+        </p>
+      )}
       <form onSubmit={submit} className="mt-4 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Подписчики *"><input className="input" inputMode="numeric" value={f.followers} onChange={num("followers")} disabled={pending} /></Field>
           <Field label="Аудитория из Алматы, % *"><input className="input" inputMode="numeric" value={f.almaty_share_pct} onChange={(e) => setF({ ...f, almaty_share_pct: e.target.value.replace(/\D/g, "").slice(0, 3) })} disabled={pending} /></Field>
+        </div>
+        <details className="group rounded-xl border border-line px-4 py-3" open={!onboarding}>
+          <summary className="cursor-pointer text-sm font-bold text-ink-muted">Ещё цифры (необязательно): с ними вас выбирают чаще</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Средние просмотры Reels"><input className="input" inputMode="numeric" value={f.avg_reels_views} onChange={num("avg_reels_views")} disabled={pending} /></Field>
           <Field label="Охват сторис"><input className="input" inputMode="numeric" value={f.stories_reach} onChange={num("stories_reach")} disabled={pending} /></Field>
           <Field label="Вовлечённость (ER), %"><input className="input" inputMode="decimal" value={f.er_pct} onChange={(e) => setF({ ...f, er_pct: e.target.value.replace(/[^\d.,]/g, "").slice(0, 5) })} disabled={pending} /></Field>
@@ -235,9 +280,10 @@ function StatsForm({ data }: { data: CabinetData }) {
           </Field>
           <Field label="Возраст аудитории от"><input className="input" inputMode="numeric" value={f.audience_age_from} onChange={(e) => setF({ ...f, audience_age_from: e.target.value.replace(/\D/g, "").slice(0, 2) })} disabled={pending} /></Field>
           <Field label="Возраст аудитории до"><input className="input" inputMode="numeric" value={f.audience_age_to} onChange={(e) => setF({ ...f, audience_age_to: e.target.value.replace(/\D/g, "").slice(0, 2) })} disabled={pending} /></Field>
-        </div>
+          </div>
+        </details>
         <div>
-          <span className="field-label">Скриншоты статистики * (до 5)</span>
+          <span className="field-label">{onboarding ? "Скриншот статистики * (хватит одного)" : "Скриншоты статистики * (до 5)"}</span>
           <p className="field-hint mb-2">Профессиональная панель → Статистика: охват, подписчики (города, возраст, пол), просмотры Reels.</p>
           <div className="flex flex-wrap gap-3">
             {shots.map((s, i) => (

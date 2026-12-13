@@ -34,6 +34,16 @@ export function JoinForm() {
 
   return (
     <form onSubmit={submit} className="card space-y-5 p-5 sm:p-7" noValidate>
+      <div>
+        <div className="flex items-center justify-between text-sm font-bold">
+          <span className="text-accent-ink">{t.step1}</span>
+          <span className="text-ink-faint">50%</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+          <div className="h-full w-1/2 rounded-full bg-accent-strong" />
+        </div>
+        <p className="mt-2 text-sm text-ink-muted">{t.step2}</p>
+      </div>
       <Field label={t.handle} hint={t.handleHint} error={errors.handle}>
         <input className="input" value={f.handle} onChange={set("handle")} placeholder={t.handlePlaceholder} autoComplete="off" />
       </Field>
